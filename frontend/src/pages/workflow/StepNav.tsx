@@ -1,0 +1,44 @@
+import { useNavigate } from 'react-router'
+import { NEXT_STEP, PREV_STEP, STEPS, stepById } from './steps'
+import type { StepId } from './steps'
+
+/** 步骤页顶部：步骤序号、标题与说明。 */
+export function StepHeader({ stepId }: { stepId: StepId }) {
+  const step = stepById(stepId)
+  return (
+    <header className="step-header">
+      <span className="step-header__index">
+        步骤 {step.index} / {STEPS.length}
+      </span>
+      <h1 className="step-header__title">{step.title}</h1>
+      <p className="step-header__desc">{step.detail}</p>
+    </header>
+  )
+}
+
+/** 步骤页底部：上一步 / 下一步。 */
+export function StepNav({ current }: { current: StepId }) {
+  const navigate = useNavigate()
+  const previous = PREV_STEP[current]
+  const next = NEXT_STEP[current]
+
+  return (
+    <div className="step-nav">
+      <button
+        type="button"
+        className="btn btn--ghost"
+        disabled={!previous}
+        onClick={() => previous && navigate(`/workflow/${previous}`)}
+      >
+        上一步
+      </button>
+      {next ? (
+        <button type="button" className="btn btn--primary" onClick={() => navigate(`/workflow/${next}`)}>
+          下一步：{stepById(next).title}
+        </button>
+      ) : (
+        <span className="step-nav__done">已是最后一步</span>
+      )}
+    </div>
+  )
+}

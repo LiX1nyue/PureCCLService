@@ -3,7 +3,8 @@ import type { ChangeEvent, FormEvent } from 'react'
 import { uploadAlgorithm } from '../../api/algorithms'
 import type { AlgorithmUploadResult } from '../../api/types'
 import { useAsyncAction } from '../../hooks/useAsyncAction'
-import { formatBytes } from '../../utils/format'
+import { useElapsed } from '../../hooks/useElapsed'
+import { formatBytes, formatDuration } from '../../utils/format'
 import { MAX_UPLOAD_BYTES, validateName } from '../../utils/names'
 import { ErrorPanel } from '../ErrorPanel'
 import { Spinner } from '../Loading'
@@ -24,6 +25,7 @@ export function AlgorithmUploadForm({ onUploaded, onStarted, onFailed }: Algorit
   const [fileKey, setFileKey] = useState(0)
   const [localError, setLocalError] = useState<string | null>(null)
   const upload = useAsyncAction(uploadAlgorithm)
+  const elapsed = useElapsed(upload.pending)
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     setFile(event.target.files?.[0] ?? null)
@@ -134,7 +136,7 @@ export function AlgorithmUploadForm({ onUploaded, onStarted, onFailed }: Algorit
       <div className="form__actions">
         <button type="submit" className="btn btn--primary" disabled={upload.pending}>
           {upload.pending ? <Spinner /> : null}
-          {upload.pending ? '编译中…' : '上传并编译'}
+          {upload.pending ? `编译中… 已用时 ${formatDuration(elapsed)}` : '上传并编译'}
         </button>
         {upload.pending ? (
           <span className="form__note">后端同步编译，最长可能需要 300 秒，请勿重复提交。</span>

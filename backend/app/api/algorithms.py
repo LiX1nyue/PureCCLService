@@ -1,0 +1,69 @@
+"""算法相关接口：上传、运行、查询和获取源码。"""
+
+from flask import Blueprint, Response, request
+from werkzeug.exceptions import BadRequest
+
+from ..services.algorithm_service import (
+    get_algorithm_source,
+    list_algorithms,
+    upload_algorithm,
+)
+from ..services.run_service import run_algorithm
+from ..utils.response import ok
+
+bp = Blueprint("algorithms", __name__, url_prefix="/api/algorithms")
+
+
+@bp.post("")
+def upload_algorithm_view():
+    """接口 1：上传或更新 C++ 算法。"""
+    name = request.form.get("name")
+    version = request.form.get("version")
+    source_file = request.files.get("file")
+
+    if not name or not version or source_file is None:
+        raise BadRequest("缺少 name、version 或 file")
+
+    result = upload_algorithm(name, version, source_file)
+    return ok(result)
+
+
+@bp.post("/<name>/versions/<version>/run")
+def run_algorithm_view(name: str, version: str):
+    """接口 2：运行指定算法并生成流文件。"""
+    payload = request.get_json(silent=True)
+    if payload is None:
+        if request.data:
+            raise BadRequest("请求体必须是合法 JSON")
+        payload = {}
+    if not isinstance(payload, dict):
+        raise BadRequest("请求体必须是 JSON 对象")
+
+    params = payload.get("params", {})
+    if not isinstance(params, dict):
+        raise BadRequest("params 必须是 JSON 对象")
+
+    output_name = payload.get("output_name")
+    if output_name is not None and not isinstance(output_name, str):
+        raise BadRequest("output_name 必须是字符串")
+
+    result = run_algorithm(
+        name=name,
+        version=version,
+        params=params,
+        output_name=output_name,
+    )
+    return ok(result)
+
+
+@bp.get("")
+def list_algorithms_view():
+    """接口 5：查询所有已上传的算法及版本。"""
+    return ok(list_algorithms())
+
+
+@bp.get("/<name>/versions/<version>/source")
+def get_algorithm_source_view(name: str, version: str):
+    """接口 6：按算法名和版本获取完整源代码。"""
+    source = get_algorithm_source(name, version)
+    return Response(source, content_type="text/plain; charset=utf-8")

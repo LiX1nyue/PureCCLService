@@ -1,0 +1,6 @@
+[submodule "third_party/pureccl"]
+	path = third_party/pureccl
+	url = https://github.com/LiX1nyue/PureCCL.git
+[submodule "third_party/cclflowschecker"]
+	path = third_party/cclflowschecker
+	url = https://github.com/LiX1nyue/CCLFlowsChecker.git

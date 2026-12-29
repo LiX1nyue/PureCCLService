@@ -14,6 +14,18 @@ from ..utils.response import ok
 bp = Blueprint("algorithms", __name__, url_prefix="/api/algorithms")
 
 
+def _request_json_object() -> dict:
+    """返回 JSON 对象；允许运行请求完全不带请求体。"""
+    payload = request.get_json(silent=True)
+    if payload is None:
+        if request.data:
+            raise BadRequest("请求体必须是合法 JSON")
+        return {}
+    if not isinstance(payload, dict):
+        raise BadRequest("请求体必须是 JSON 对象")
+    return payload
+
+
 @bp.post("")
 def upload_algorithm_view():
     """接口 1：上传或更新 C++ 算法。"""
@@ -24,20 +36,13 @@ def upload_algorithm_view():
     if not name or not version or source_file is None:
         raise BadRequest("缺少 name、version 或 file")
 
-    result = upload_algorithm(name, version, source_file)
-    return ok(result)
+    return ok(upload_algorithm(name, version, source_file))
 
 
 @bp.post("/<name>/versions/<version>/run")
 def run_algorithm_view(name: str, version: str):
     """接口 2：运行指定算法并生成流文件。"""
-    payload = request.get_json(silent=True)
-    if payload is None:
-        if request.data:
-            raise BadRequest("请求体必须是合法 JSON")
-        payload = {}
-    if not isinstance(payload, dict):
-        raise BadRequest("请求体必须是 JSON 对象")
+    payload = _request_json_object()
 
     params = payload.get("params", {})
     if not isinstance(params, dict):

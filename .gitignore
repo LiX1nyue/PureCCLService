@@ -47,3 +47,6 @@ frontend/.vite/
 *.swo
 .DS_Store
 Thumbs.db
+
+
+AGENTS.md

@@ -77,12 +77,12 @@ trap cleanup EXIT INT TERM
 BACK_PID=$!
 
 "$PYTHON_BIN" -m http.server "$FRONTEND_PORT" \
-  --bind "$FRONTEND_HOST" --directory "$ROOT/frontend" &
+  --bind "$FRONTEND_HOST" --directory "$ROOT/frontend-minimal" &
 FRONT_PID=$!
 
 API_URL="http://${BACKEND_HOST}:${BACKEND_PORT}"
 FRONTEND_URL="http://${FRONTEND_HOST}:${FRONTEND_PORT}/?api=${API_URL}"
-echo "前端:     $FRONTEND_URL"
+echo "极简前端: $FRONTEND_URL"
 echo "后端 API: $API_URL"
 echo "按 Ctrl+C 停止前后端"
 

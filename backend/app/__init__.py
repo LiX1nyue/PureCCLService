@@ -5,7 +5,7 @@ from flask import Flask, send_from_directory
 from .config import Config
 from .api.errors import register_error_handlers
 
-_FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"
+_FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend-minimal"
 
 
 def create_app(config_object=Config):

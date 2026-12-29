@@ -943,10 +943,6 @@ h3 {
   color: var(--text-muted);
 }
 
-.quick-run__anchor {
-  scroll-margin-top: 80px;
-}
-
 /* ---------- 检查结果 / 元信息 ---------- */
 
 .check-result {

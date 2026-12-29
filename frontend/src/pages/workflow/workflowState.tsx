@@ -93,7 +93,7 @@ export function WorkflowProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (loading) return
-    // 当前选中的流仍存在于后端时保留（例如通过 ?flow= 从快速运行页跳转过来）
+    // 当前选中的流仍存在于后端时保留（例如通过 ?flow= 从生成流矩阵页跳转过来）
     if (flowName && flows.some((flow) => flow.name === flowName)) return
     if (flowName) setFlowName('')
   }, [loading, flows, flowName])

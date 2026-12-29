@@ -3,9 +3,9 @@ import { AppLayout } from './components/AppLayout'
 import { ServiceDataProvider } from './context/ServiceDataContext'
 import AlgorithmsPage from './pages/AlgorithmsPage'
 import FlowsPage from './pages/FlowsPage'
+import GenerateFlowPage from './pages/GenerateFlowPage'
 import InputsPage from './pages/InputsPage'
 import NotFoundPage from './pages/NotFoundPage'
-import QuickRunPage from './pages/QuickRunPage'
 import WorkflowPage from './pages/workflow/WorkflowPage'
 
 export const router = createBrowserRouter([
@@ -19,7 +19,7 @@ export const router = createBrowserRouter([
       { index: true, element: <Navigate to="/workflow/upload-algorithm" replace /> },
       { path: 'workflow', element: <Navigate to="/workflow/upload-algorithm" replace /> },
       { path: 'workflow/:step', element: <WorkflowPage /> },
-      { path: 'quick', element: <QuickRunPage /> },
+      { path: 'generate', element: <GenerateFlowPage /> },
       { path: 'algorithms', element: <AlgorithmsPage /> },
       { path: 'inputs', element: <InputsPage /> },
       { path: 'flows', element: <FlowsPage /> },

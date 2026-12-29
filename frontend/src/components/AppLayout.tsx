@@ -41,8 +41,8 @@ export function AppLayout() {
           <NavItem to="/workflow/upload-algorithm" match={(path) => path.startsWith('/workflow')}>
             主线流程
           </NavItem>
-          <NavItem to="/quick" match={(path) => path.startsWith('/quick')}>
-            快速运行
+          <NavItem to="/generate" match={(path) => path.startsWith('/generate')}>
+            生成流矩阵
           </NavItem>
           <NavItem to="/algorithms" match={(path) => path.startsWith('/algorithms')}>
             算法库

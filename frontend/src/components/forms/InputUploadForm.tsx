@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import { uploadInput } from '../../api/inputs'
 import type { InputFile } from '../../api/types'
@@ -10,6 +10,10 @@ import { Spinner } from '../Loading'
 
 interface InputUploadFormProps {
   onUploaded?: (result: InputFile) => void | Promise<void>
+  /** 开始一次新的提交时回调（外部可据此清空上一次的结果提示） */
+  onStarted?: () => void
+  /** 校验失败或后端返回错误时回调；传入后由外部展示错误，表单内部不再重复渲染。 */
+  onFailed?: (error: unknown) => void
 }
 
 /** 上传前做一次轻量预检（扩展名 + JSON 对象），完整 PureCCL 结构由后端在运行时校验。 */
@@ -34,7 +38,7 @@ async function precheckJson(file: File): Promise<string | null> {
 }
 
 /** 步骤 2 表单：.json 文件 + 可选名称。 */
-export function InputUploadForm({ onUploaded }: InputUploadFormProps) {
+export function InputUploadForm({ onUploaded, onStarted, onFailed }: InputUploadFormProps) {
   const [name, setName] = useState('')
   const [file, setFile] = useState<File | null>(null)
   const [fileKey, setFileKey] = useState(0)
@@ -45,33 +49,51 @@ export function InputUploadForm({ onUploaded }: InputUploadFormProps) {
     setFile(event.target.files?.[0] ?? null)
   }
 
+  /** 校验失败：外部传入 onFailed 时交给外部展示，否则在表单内展示。 */
+  function fail(message: string) {
+    if (onFailed) {
+      onFailed(new Error(message))
+      return
+    }
+    setLocalError(message)
+  }
+
+  // 后端返回的错误交给外部展示；用 ref 防止同一次错误重复上报
+  const reportedError = useRef<unknown>(null)
+  useEffect(() => {
+    if (!upload.error || upload.error === reportedError.current) return
+    reportedError.current = upload.error
+    onFailed?.(upload.error)
+  }, [upload.error, onFailed])
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     setLocalError(null)
+    onStarted?.()
 
     if (!file) {
-      setLocalError('请选择 .json 文件')
+      fail('请选择 .json 文件')
       return
     }
     if (!file.name.toLowerCase().endsWith('.json')) {
-      setLocalError('仅支持上传 .json 文件')
+      fail('仅支持上传 .json 文件')
       return
     }
     if (file.size > MAX_UPLOAD_BYTES) {
-      setLocalError(`文件大小 ${formatBytes(file.size)} 超过上限 ${formatBytes(MAX_UPLOAD_BYTES)}`)
+      fail(`文件大小 ${formatBytes(file.size)} 超过上限 ${formatBytes(MAX_UPLOAD_BYTES)}`)
       return
     }
     const trimmedName = name.trim()
     if (trimmedName) {
       const nameError = validateName(trimmedName, 'input 名称')
       if (nameError) {
-        setLocalError(nameError)
+        fail(nameError)
         return
       }
     }
     const jsonError = await precheckJson(file)
     if (jsonError) {
-      setLocalError(jsonError)
+      fail(jsonError)
       return
     }
 
@@ -115,14 +137,14 @@ export function InputUploadForm({ onUploaded }: InputUploadFormProps) {
         </label>
       </div>
 
-      {localError ? (
+      {!onFailed && localError ? (
         <div className="alert alert--error" role="alert">
           <div className="alert__head">
             <span className="alert__title">{localError}</span>
           </div>
         </div>
       ) : null}
-      <ErrorPanel error={upload.error} />
+      {!onFailed ? <ErrorPanel error={upload.error} /> : null}
 
       <div className="form__actions">
         <button type="submit" className="btn btn--primary" disabled={upload.pending}>

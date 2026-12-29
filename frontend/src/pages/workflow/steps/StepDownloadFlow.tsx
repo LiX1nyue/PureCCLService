@@ -6,29 +6,27 @@ import { ErrorPanel } from '../../../components/ErrorPanel'
 import { Spinner } from '../../../components/Loading'
 import { StatusBadge } from '../../../components/StatusBadge'
 import { FlowTable } from '../../../components/tables/FlowTable'
+import { useServiceData } from '../../../context/ServiceDataContext'
 import { useAsyncAction } from '../../../hooks/useAsyncAction'
 import { formatBytes, formatDateTime } from '../../../utils/format'
-import { countOpFiles } from '../../../utils/inputTemplate'
 import { StepHeader, StepNav } from '../StepNav'
 import { useWorkflow } from '../workflowState'
 
-/** 步骤 5：下载 flowCSV（单 op → .csv，多 op → .zip）。 */
+/** 步骤 5：下载 flowCSV（始终打包为 .zip）。 */
 export function StepDownloadFlow() {
-  const { flowName, setFlowName, checks, downloaded, recordDownload, sessionFlows, flowSelectOptions } =
-    useWorkflow()
+  const { flows } = useServiceData()
+  const { flowName, setFlowName, checks, downloaded, recordDownload } = useWorkflow()
   const preview = useAsyncAction(getFlowContent)
   const { reset } = preview
 
-  const current = flowSelectOptions.find((flow) => flow.name === flowName) ?? null
+  const current = flows.find((flow) => flow.name === flowName) ?? null
   const check = flowName ? checks[flowName] : undefined
-  const opCount = preview.data ? countOpFiles(preview.data) : null
 
-  // 切换流文件时清空上一次的预览，避免 op 数量提示与当前选择不符
+  // 切换流文件时清空上一次的预览，避免预览内容与当前选择不符
   useEffect(() => {
     reset()
   }, [flowName, reset])
 
-  const extension = opCount === null ? '' : opCount > 1 ? '.zip' : '.csv'
   const alreadyDownloaded = flowName ? downloaded.includes(flowName) : false
 
   return (
@@ -43,12 +41,10 @@ export function StepDownloadFlow() {
               className="field__input"
               value={flowName}
               onChange={(event) => setFlowName(event.target.value)}
-              disabled={flowSelectOptions.length === 0}
+              disabled={flows.length === 0}
             >
-              {flowSelectOptions.length === 0 ? (
-                <option value="">暂无本次流程生成的 flowCSV，请先完成步骤 3</option>
-              ) : null}
-              {flowSelectOptions.map((flow) => (
+              {flows.length === 0 ? <option value="">暂无 flowCSV，请先完成步骤 3</option> : null}
+              {flows.map((flow) => (
                 <option key={flow.name} value={flow.name}>
                   {flow.name}
                 </option>
@@ -99,8 +95,7 @@ export function StepDownloadFlow() {
               href={flowDownloadUrl(flowName)}
               onClick={() => recordDownload(flowName)}
             >
-              下载 {flowName}
-              {extension}
+              下载 {flowName}.zip
             </a>
           ) : (
             <button type="button" className="btn btn--primary" disabled>
@@ -120,11 +115,7 @@ export function StepDownloadFlow() {
         </div>
 
         <p className="text text--muted">
-          {opCount === null
-            ? '单 op 运行下载得到 .csv；多 op 运行下载得到包含全部 op CSV 的 .zip。可先预览内容确认 op 数量。'
-            : opCount > 1
-              ? `本次运行包含 ${opCount} 个 op 文件，下载将得到 .zip。`
-              : '本次运行只有 1 个 op 文件，下载将得到 .csv。'}
+          无论单 op 还是多 op，下载都会得到包含全部 op CSV 的 .zip 压缩包。
         </p>
 
         <ErrorPanel error={preview.error} />
@@ -132,11 +123,11 @@ export function StepDownloadFlow() {
       </Card>
 
       <Card
-        title={`本次流程生成的 flowCSV（${sessionFlows.length}）`}
-        description="仅显示本次流程生成的流文件；历史流可在顶部“flowCSV”查看。"
+        title={`全部 flowCSV（${flows.length}）`}
+        description="也可以在列表中直接下载任意流文件。"
       >
         <FlowTable
-          flows={sessionFlows}
+          flows={flows}
           selectedName={flowName}
           checks={checks}
           onSelect={setFlowName}

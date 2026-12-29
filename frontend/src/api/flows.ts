@@ -10,12 +10,18 @@ export function getFlowContent(name: string): Promise<string> {
   return requestText(`/api/flows/${encodeSegment(name)}`)
 }
 
-/** 单 op 返回 CSV，多 op 返回 ZIP。 */
+/** 无论单 op 还是多 op，均返回 ZIP。 */
 export function flowDownloadUrl(name: string): string {
   return downloadUrl(`/api/flows/${encodeSegment(name)}/download`)
 }
 
+export interface CheckOptions {
+  /** 跳过 checker 的并发内存冲突检查（大流文件更快） */
+  skipMemConflict?: boolean
+}
+
 /** 检查未通过时后端仍返回 HTTP 200，通过 `passed` 判断结果。 */
-export function checkFlow(name: string): Promise<CheckResult> {
-  return requestJson<CheckResult>(`/api/flows/${encodeSegment(name)}/check`)
+export function checkFlow(name: string, options?: CheckOptions): Promise<CheckResult> {
+  const query = options?.skipMemConflict ? '?no_mem_conflict=1' : ''
+  return requestJson<CheckResult>(`/api/flows/${encodeSegment(name)}/check${query}`)
 }

@@ -40,6 +40,7 @@ npm run preview    # 预览构建产物（http://127.0.0.1:4173）
 |---|---|
 | `/workflow/:step` | **主线流程页**：左侧当前步骤内容，右侧固定 5 步流程条（含「重置流程」） |
 | `/generate` | **生成流矩阵页**：选择已有算法与 input.json 运行生成 flowCSV，并查看、检查与下载 |
+| `/check` | **检验算法流页**：选择任意已生成的算法流（flowCSV）调用 checker 检验，可查看内容 |
 | `/algorithms` | 算法库：上传/覆盖版本、查看与下载源码 |
 | `/inputs` | input.json：上传/覆盖、查看、下载、示例模板 |
 | `/flows` | flowCSV：查看、检查、下载 |
@@ -52,7 +53,7 @@ npm run preview    # 预览构建产物（http://127.0.0.1:4173）
 2. **上传 input.json**：`POST /api/inputs`，上传前本地预检扩展名与 JSON 对象。
 3. **生成 flowCSV**：`POST /api/algorithms/{name}/versions/{version}/run`，运行中禁用重复提交并显示已用时。
 4. **检验 flowCSV**：`GET /api/flows/{name}/check`，按 `data.passed` 展示通过/未通过，`check_info` 用等宽面板展示。
-5. **下载 flowCSV**：`GET /api/flows/{name}/download`，直接用链接下载（单 op → `.csv`，多 op → `.zip`）。
+5. **下载 flowCSV**：`GET /api/flows/{name}/download`，直接用链接下载（无论单 op 还是多 op，均为 `.zip`）。
 
 右侧流程条实时标识每个步骤的状态（进行中 / 已完成 / 待完成）与总进度，步骤之间可自由跳转，
 选择与进度在步骤切换时保持。从资源页点“用于运行”会带参数跳到步骤 3。

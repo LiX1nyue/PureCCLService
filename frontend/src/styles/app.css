@@ -240,6 +240,15 @@ h3 {
   padding: 16px 18px;
 }
 
+/* 结果提示卡片标题：只有“上传成功/上传失败”文字与勾/叉着色，卡片本身保持默认样式 */
+.result-title--success {
+  color: var(--success);
+}
+
+.result-title--danger {
+  color: var(--danger);
+}
+
 .text {
   margin: 0;
 }
@@ -376,6 +385,20 @@ h3 {
 .form__note {
   font-size: 12px;
   color: var(--text-muted);
+}
+
+.checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.checkbox input {
+  accent-color: var(--primary);
 }
 
 /* ---------- 提示 / 错误 ---------- */

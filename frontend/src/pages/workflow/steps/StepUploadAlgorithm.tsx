@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { getAlgorithmSource } from '../../../api/algorithms'
 import type { AlgorithmUploadResult } from '../../../api/types'
 import { Card } from '../../../components/Card'
 import { ContentModal } from '../../../components/ContentModal'
+import { ErrorPanel } from '../../../components/ErrorPanel'
 import { AlgorithmUploadForm } from '../../../components/forms/AlgorithmUploadForm'
 import { AlgorithmTable } from '../../../components/tables/AlgorithmTable'
 import { useServiceData } from '../../../context/ServiceDataContext'
@@ -12,16 +13,24 @@ import { formatDateTime } from '../../../utils/format'
 import { StepHeader, StepNav } from '../StepNav'
 import { useWorkflow } from '../workflowState'
 
+/** 本次上传的结果：成功（绿色框）或失败/错误（红色框）。 */
+type UploadStatus =
+  | { kind: 'success'; result: AlgorithmUploadResult }
+  | { kind: 'error'; error: unknown }
+
 /** 步骤 1：上传算法。 */
 export function StepUploadAlgorithm() {
   const { refresh } = useServiceData()
   const { sessionAlgorithms, recordAlgorithmUpload } = useWorkflow()
   const navigate = useNavigate()
   const viewer = useTextViewer()
-  const [uploaded, setUploaded] = useState<AlgorithmUploadResult | null>(null)
+  const [status, setStatus] = useState<UploadStatus | null>(null)
+
+  const handleStarted = useCallback(() => setStatus(null), [])
+  const handleFailed = useCallback((error: unknown) => setStatus({ kind: 'error', error }), [])
 
   async function handleUploaded(result: AlgorithmUploadResult) {
-    setUploaded(result)
+    setStatus({ kind: 'success', result })
     recordAlgorithmUpload(result.name, result.version)
     await refresh()
   }
@@ -36,24 +45,37 @@ export function StepUploadAlgorithm() {
       <StepHeader stepId="upload-algorithm" />
 
       <Card title="上传 C++ 算法源码" description="后端同步编译；编译失败不会覆盖已有版本。">
-        <AlgorithmUploadForm onUploaded={handleUploaded} />
+        <AlgorithmUploadForm
+          onUploaded={handleUploaded}
+          onStarted={handleStarted}
+          onFailed={handleFailed}
+        />
       </Card>
 
-      {uploaded ? (
-        <Card title="上传成功">
+      {status?.kind === 'success' ? (
+        <Card
+          title={
+            <span className="result-title result-title--success">
+              上传成功 <span aria-hidden="true">✓</span>
+            </span>
+          }
+        >
           <p className="text">
-            算法 <code>{uploaded.name}</code> / 版本 <code>{uploaded.version}</code> 已保存，更新时间{' '}
-            {formatDateTime(uploaded.updated_at)}。
+            算法 <code>{status.result.name}</code> / 版本 <code>{status.result.version}</code> 已保存，更新时间{' '}
+            {formatDateTime(status.result.updated_at)}。
           </p>
-          <div className="btn-row">
-            <button
-              type="button"
-              className="btn btn--primary"
-              onClick={() => navigate('/workflow/upload-input')}
-            >
-              下一步：上传 input.json
-            </button>
-          </div>
+        </Card>
+      ) : null}
+
+      {status?.kind === 'error' ? (
+        <Card
+          title={
+            <span className="result-title result-title--danger">
+              上传失败 <span aria-hidden="true">✕</span>
+            </span>
+          }
+        >
+          <ErrorPanel error={status.error} />
         </Card>
       ) : null}
 

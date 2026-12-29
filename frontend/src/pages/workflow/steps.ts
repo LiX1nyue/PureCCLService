@@ -32,8 +32,8 @@ export const STEPS = [
     id: 'download-flow',
     index: 5,
     title: '下载 flowCSV',
-    summary: '导出 CSV 或多 op ZIP',
-    detail: '单 op 运行下载得到 .csv，多 op 运行下载得到包含全部 op CSV 的 .zip。',
+    summary: '导出 flowCSV ZIP',
+    detail: '无论单 op 还是多 op，下载都会得到包含全部 op CSV 的 .zip 压缩包。',
   },
 ] as const
 

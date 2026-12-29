@@ -59,16 +59,9 @@ def get_flow_content(flow_name: str) -> str:
 
 
 def get_flow_download(flow_name: str) -> tuple[str, bytes, str]:
-    """下载流 CSV：单 op 返回 CSV，多 op 打包为 zip。"""
+    """下载流 CSV：无论单 op 还是多 op，均打包为 zip。"""
     flow_name = validate_flow_name(flow_name)
     _, _, csv_files = _get_flow_directory(flow_name)
-
-    if len(csv_files) == 1:
-        return (
-            f"{flow_name}.csv",
-            csv_files[0].read_bytes(),
-            "text/csv; charset=utf-8",
-        )
 
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:

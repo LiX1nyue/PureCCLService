@@ -50,10 +50,15 @@ export function describeError(error: unknown): ErrorDescription {
       sections.push({ label: '详情', kind: 'json', value: JSON.stringify(rest, null, 2) })
     }
 
+    let hint = STATUS_HINTS[error.status]
+    if (error.status === 500 && error.message.includes('超时')) {
+      hint = '检查/执行超时：大流文件检查耗时较长，可勾选“跳过内存冲突检查”后重试，或调大后端 FLOWCHECKER_TIMEOUT。'
+    }
+
     return {
       title: error.message,
       status: error.status,
-      hint: STATUS_HINTS[error.status],
+      hint,
       sections,
     }
   }

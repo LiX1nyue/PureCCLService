@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { getInputContent } from '../../../api/inputs'
 import type { InputFile } from '../../../api/types'
 import { Card } from '../../../components/Card'
 import { ContentModal } from '../../../components/ContentModal'
+import { ErrorPanel } from '../../../components/ErrorPanel'
 import { InputUploadForm } from '../../../components/forms/InputUploadForm'
 import { InputTable } from '../../../components/tables/InputTable'
 import { useServiceData } from '../../../context/ServiceDataContext'
@@ -13,16 +14,22 @@ import { downloadInputTemplate } from '../../../utils/inputTemplate'
 import { StepHeader, StepNav } from '../StepNav'
 import { useWorkflow } from '../workflowState'
 
+/** 本次上传的结果：成功（绿色标题）或失败/错误（红色标题）。 */
+type UploadStatus = { kind: 'success'; result: InputFile } | { kind: 'error'; error: unknown }
+
 /** 步骤 2：上传 input.json。 */
 export function StepUploadInput() {
   const { refresh } = useServiceData()
   const { inputName, sessionInputs, recordInputUpload } = useWorkflow()
   const navigate = useNavigate()
   const viewer = useTextViewer()
-  const [uploaded, setUploaded] = useState<InputFile | null>(null)
+  const [status, setStatus] = useState<UploadStatus | null>(null)
+
+  const handleStarted = useCallback(() => setStatus(null), [])
+  const handleFailed = useCallback((error: unknown) => setStatus({ kind: 'error', error }), [])
 
   async function handleUploaded(result: InputFile) {
-    setUploaded(result)
+    setStatus({ kind: 'success', result })
     recordInputUpload(result.name)
     await refresh()
   }
@@ -45,23 +52,36 @@ export function StepUploadInput() {
           </button>
         }
       >
-        <InputUploadForm onUploaded={handleUploaded} />
+        <InputUploadForm
+          onUploaded={handleUploaded}
+          onStarted={handleStarted}
+          onFailed={handleFailed}
+        />
       </Card>
 
-      {uploaded ? (
-        <Card title="上传成功">
+      {status?.kind === 'success' ? (
+        <Card
+          title={
+            <span className="result-title result-title--success">
+              上传成功 <span aria-hidden="true">✓</span>
+            </span>
+          }
+        >
           <p className="text">
-            <code>{uploaded.name}.json</code> 已保存，更新时间 {formatDateTime(uploaded.updated_at)}。
+            <code>{status.result.name}.json</code> 已保存，更新时间 {formatDateTime(status.result.updated_at)}。
           </p>
-          <div className="btn-row">
-            <button
-              type="button"
-              className="btn btn--primary"
-              onClick={() => navigate('/workflow/generate-flow')}
-            >
-              下一步：生成 flowCSV
-            </button>
-          </div>
+        </Card>
+      ) : null}
+
+      {status?.kind === 'error' ? (
+        <Card
+          title={
+            <span className="result-title result-title--danger">
+              上传失败 <span aria-hidden="true">✕</span>
+            </span>
+          }
+        >
+          <ErrorPanel error={status.error} />
         </Card>
       ) : null}
 

@@ -55,8 +55,11 @@ def _parse_checker_result(result: CommandResult) -> tuple[bool, str]:
     )
 
 
-def check_flow(flow_name: str) -> dict:
-    """接口 7：检查指定流文件，不修改原文件内容。"""
+def check_flow(flow_name: str, *, no_mem_conflict: bool = False) -> dict:
+    """接口 7：检查指定流文件，不修改原文件内容。
+
+    `no_mem_conflict=True` 时给 checker 追加 `--no-check-mem-conflict` 参数。
+    """
     flow_name = validate_flow_name(flow_name)
     record = flow_repo.get_flow(flow_name)
     if record is None:
@@ -71,7 +74,7 @@ def check_flow(flow_name: str) -> dict:
         raise AppError("流文件不存在")
 
     checker = _resolve_checker()
-    timeout = float(current_app.config.get("FLOWCHECKER_TIMEOUT", 60))
+    timeout = float(current_app.config.get("FLOWCHECKER_TIMEOUT", 100))
 
     with tempfile.TemporaryDirectory(dir=str(_get_tmp_root())) as tmp_dir_str:
         input_path = directory / "input.json"
@@ -94,6 +97,8 @@ def check_flow(flow_name: str) -> dict:
                 "--flows",
                 csv_path.name,
             ]
+            if no_mem_conflict:
+                command.append("--no-check-mem-conflict")
             try:
                 result = run_command(command, timeout=timeout, cwd=directory)
             except OSError as exc:

@@ -2,11 +2,14 @@ import { useState } from 'react'
 import { checkFlow, getFlowContent } from '../../../api/flows'
 import type { CheckResult } from '../../../api/types'
 import { Card } from '../../../components/Card'
+import { CheckOptionsToggle } from '../../../components/CheckOptionsToggle'
+import { CheckingStatus } from '../../../components/CheckingStatus'
 import { CheckResultView } from '../../../components/CheckResultView'
 import { ContentModal } from '../../../components/ContentModal'
 import { ErrorPanel } from '../../../components/ErrorPanel'
 import { Spinner } from '../../../components/Loading'
 import { FlowTable } from '../../../components/tables/FlowTable'
+import { useServiceData } from '../../../context/ServiceDataContext'
 import { useAsyncAction } from '../../../hooks/useAsyncAction'
 import { useTextViewer } from '../../../hooks/useTextViewer'
 import { StepHeader, StepNav } from '../StepNav'
@@ -14,17 +17,19 @@ import { useWorkflow } from '../workflowState'
 
 /** 步骤 4：调用 checker 检验 flowCSV（未通过也返回 HTTP 200，看 passed）。 */
 export function StepCheckFlow() {
-  const { flowName, setFlowName, checks, recordCheck, sessionFlows, flowSelectOptions } = useWorkflow()
+  const { flows } = useServiceData()
+  const { flowName, setFlowName, checks, recordCheck } = useWorkflow()
   const viewer = useTextViewer()
   const check = useAsyncAction(checkFlow)
   const [checkingName, setCheckingName] = useState<string | null>(null)
+  const [skipMemConflict, setSkipMemConflict] = useState(false)
 
   const current = flowName ? checks[flowName] : undefined
 
   async function handleCheck(name: string) {
     setFlowName(name)
     setCheckingName(name)
-    const result: CheckResult | undefined = await check.run(name)
+    const result: CheckResult | undefined = await check.run(name, { skipMemConflict })
     setCheckingName(null)
     if (result) recordCheck(result)
   }
@@ -44,20 +49,26 @@ export function StepCheckFlow() {
               className="field__input"
               value={flowName}
               onChange={(event) => setFlowName(event.target.value)}
-              disabled={flowSelectOptions.length === 0}
+              disabled={flows.length === 0}
             >
-              {flowSelectOptions.length === 0 ? (
-                <option value="">暂无本次流程生成的 flowCSV，请先完成步骤 3</option>
-              ) : null}
-              {flowSelectOptions.map((flow) => (
+              {flows.length === 0 ? <option value="">暂无 flowCSV，请先完成步骤 3</option> : null}
+              {flows.map((flow) => (
                 <option key={flow.name} value={flow.name}>
                   {flow.name}
                 </option>
               ))}
             </select>
-            <span className="field__hint">默认选中本次流程生成的流文件</span>
+            <span className="field__hint">可选择任意已生成的流文件（含历史流）</span>
           </label>
         </div>
+
+        <CheckOptionsToggle
+          skipMemConflict={skipMemConflict}
+          onChange={setSkipMemConflict}
+          disabled={check.pending}
+        />
+
+        <CheckingStatus active={check.pending} />
 
         <div className="form__actions">
           <button
@@ -79,11 +90,11 @@ export function StepCheckFlow() {
       </Card>
 
       <Card
-        title={`本次流程生成的 flowCSV（${sessionFlows.length}）`}
-        description="仅显示本次流程生成的流文件；历史流可在顶部“flowCSV”查看。"
+        title={`全部 flowCSV（${flows.length}）`}
+        description="可直接对任意流文件发起检查或查看内容。"
       >
         <FlowTable
-          flows={sessionFlows}
+          flows={flows}
           selectedName={flowName}
           checks={checks}
           checkingName={checkingName}

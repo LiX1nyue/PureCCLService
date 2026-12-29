@@ -71,6 +71,48 @@ if ! command -v node >/dev/null 2>&1; then
   exit 1
 fi
 
+port_in_use() {
+  "$PYTHON_BIN" - "$1" "$2" <<'PY'
+import socket
+import sys
+
+host, port = sys.argv[1], int(sys.argv[2])
+sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+try:
+    sock.bind((host, port))
+except OSError:
+    sys.exit(0)  # 端口被占用
+finally:
+    sock.close()
+sys.exit(1)  # 端口可用
+PY
+}
+
+port_owner() {
+  local port="$1"
+  if command -v ss >/dev/null 2>&1; then
+    ss -ltnp 2>/dev/null | awk -v p=":$port" '$4 ~ p"$" {print $NF; exit}'
+  elif command -v lsof >/dev/null 2>&1; then
+    lsof -iTCP:"$port" -sTCP:LISTEN 2>/dev/null | awk 'NR==2 {print $1 " pid=" $2}'
+  fi
+}
+
+check_port() {
+  local label="$1" host="$2" port="$3" env_hint="$4"
+  if port_in_use "$host" "$port"; then
+    local owner
+    owner="$(port_owner "$port")"
+    echo "[错误] ${label}端口 ${host}:${port} 已被占用${owner:+（$owner）}。" >&2
+    echo "       请先停止占用该端口的进程，或换端口启动：" >&2
+    echo "       ${env_hint} ./start.sh" >&2
+    exit 1
+  fi
+}
+
+check_port "后端" "$BACKEND_HOST" "$BACKEND_PORT" "BACKEND_PORT=5001"
+check_port "前端" "$FRONTEND_HOST" "$FRONTEND_PORT" "FRONTEND_PORT=5174"
+
 if ! "$PYTHON_BIN" -c 'import flask' >/dev/null 2>&1; then
   echo "[setup] 安装后端依赖 Flask 到 $PYTHON_BIN ..."
   "$PYTHON_BIN" -m pip install --quiet -r "$ROOT/backend/requirements.txt"

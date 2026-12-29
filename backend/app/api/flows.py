@@ -1,6 +1,6 @@
 """流文件相关接口。"""
 
-from flask import Blueprint, Response
+from flask import Blueprint, Response, request
 
 from ..services.check_service import check_flow
 from ..services.flow_service import get_flow_content, get_flow_download, list_flows
@@ -24,13 +24,22 @@ def get_flow_view(flow_name: str):
 
 @bp.get("/<flow_name>/check")
 def check_flow_view(flow_name: str):
-    """接口 7：调用 CCLFlowsChecker 检查指定流文件。"""
-    return ok(check_flow(flow_name))
+    """接口 7：调用 CCLFlowsChecker 检查指定流文件。
+
+    可选查询参数 `no_mem_conflict=1` 会跳过 checker 的并发内存冲突检查，
+    用于大流文件快速校验（其余检查阶段保持不变）。
+    """
+    no_mem_conflict = request.args.get("no_mem_conflict", "").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+    }
+    return ok(check_flow(flow_name, no_mem_conflict=no_mem_conflict))
 
 
 @bp.get("/<flow_name>/download")
 def download_flow_view(flow_name: str):
-    """下载流 CSV：单 op 返回 CSV，多 op 返回 zip。"""
+    """下载流 CSV：无论单 op 还是多 op，均返回 zip。"""
     filename, data, content_type = get_flow_download(flow_name)
     return Response(
         data,

@@ -5,6 +5,8 @@ import { runAlgorithm } from '../api/algorithms'
 import { checkFlow, getFlowContent } from '../api/flows'
 import type { CheckResult, RunRequest, RunResult } from '../api/types'
 import { Card, PageHeader } from '../components/Card'
+import { CheckOptionsToggle } from '../components/CheckOptionsToggle'
+import { CheckingStatus } from '../components/CheckingStatus'
 import { CheckResultView } from '../components/CheckResultView'
 import { ContentModal } from '../components/ContentModal'
 import { ErrorPanel } from '../components/ErrorPanel'
@@ -35,6 +37,7 @@ export default function GenerateFlowPage() {
   const [checks, setChecks] = useState<Record<string, CheckResult>>({})
   const [checkingName, setCheckingName] = useState<string | null>(null)
   const [selectedCheck, setSelectedCheck] = useState<string | null>(null)
+  const [skipMemConflict, setSkipMemConflict] = useState(false)
 
   const run = useAsyncAction(runAlgorithm)
   const check = useAsyncAction(checkFlow)
@@ -90,7 +93,7 @@ export default function GenerateFlowPage() {
   async function handleCheck(name: string) {
     setSelectedCheck(name)
     setCheckingName(name)
-    const result = await check.run(name)
+    const result = await check.run(name, { skipMemConflict })
     setCheckingName(null)
     if (result) setChecks((previous) => ({ ...previous, [result.flow_file]: result }))
   }
@@ -234,8 +237,14 @@ export default function GenerateFlowPage() {
 
       <Card
         title={`已生成的 flowCSV（${flows.length}）`}
-        description="可查看内容、直接检查或下载（单 op → .csv，多 op → .zip）。"
+        description="可查看内容、直接检查或下载（始终下载 .zip 压缩包）。"
       >
+        <CheckOptionsToggle
+          skipMemConflict={skipMemConflict}
+          onChange={setSkipMemConflict}
+          disabled={check.pending}
+        />
+        <CheckingStatus active={check.pending} />
         <FlowTable
           flows={flows}
           selectedName={selectedCheck ?? lastRun?.flow_file}

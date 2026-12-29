@@ -44,6 +44,9 @@ export function AppLayout() {
           <NavItem to="/generate" match={(path) => path.startsWith('/generate')}>
             生成流矩阵
           </NavItem>
+          <NavItem to="/check" match={(path) => path.startsWith('/check')}>
+            检验算法流
+          </NavItem>
           <NavItem to="/algorithms" match={(path) => path.startsWith('/algorithms')}>
             算法库
           </NavItem>

@@ -21,8 +21,6 @@ interface WorkflowValue {
   sessionAlgorithms: AlgorithmSummary[]
   sessionInputs: InputFile[]
   sessionFlows: FlowRecord[]
-  /** 流文件下拉选项：本次流程生成的流，加上通过 ?flow= 等显式指定的已有流 */
-  flowSelectOptions: FlowRecord[]
   setAlgorithmKey: (value: string) => void
   setInputName: (value: string) => void
   setOutputName: (value: string) => void
@@ -75,28 +73,29 @@ export function WorkflowProvider({ children }: { children: ReactNode }) {
     if (flow) setFlowName(flow)
   }, [searchParams])
 
-  // 默认选中：列表加载完成后，当前选择不在列表里时回退到第一个可用项
+  // 默认选中：列表变化时校验当前选择，不在列表里则回退到第一个可用项。
+  // 依赖里不含选中值，避免上传/运行后“先设置选中、后刷新列表”的竞态把新选中项覆盖掉。
   useEffect(() => {
     if (loading) return
     const options = toAlgorithmOptions(algorithms)
-    if (!options.some((option) => option.key === algorithmKey)) {
-      setAlgorithmKey(options[0]?.key ?? '')
-    }
-  }, [loading, algorithms, algorithmKey])
+    setAlgorithmKey((current) =>
+      options.some((option) => option.key === current) ? current : (options[0]?.key ?? ''),
+    )
+  }, [loading, algorithms])
 
   useEffect(() => {
     if (loading) return
-    if (!inputs.some((input) => input.name === inputName)) {
-      setInputName(inputs[0]?.name ?? '')
-    }
-  }, [loading, inputs, inputName])
+    setInputName((current) =>
+      inputs.some((input) => input.name === current) ? current : (inputs[0]?.name ?? ''),
+    )
+  }, [loading, inputs])
 
   useEffect(() => {
     if (loading) return
-    // 当前选中的流仍存在于后端时保留（例如通过 ?flow= 从生成流矩阵页跳转过来）
-    if (flowName && flows.some((flow) => flow.name === flowName)) return
-    if (flowName) setFlowName('')
-  }, [loading, flows, flowName])
+    setFlowName((current) =>
+      current && flows.some((flow) => flow.name === current) ? current : (flows[0]?.name ?? ''),
+    )
+  }, [loading, flows])
 
   const sessionAlgorithms = useMemo<AlgorithmSummary[]>(
     () =>
@@ -120,14 +119,6 @@ export function WorkflowProvider({ children }: { children: ReactNode }) {
     () => flows.filter((flow) => sessionFlowNames.includes(flow.name)),
     [flows, sessionFlowNames],
   )
-
-  const flowSelectOptions = useMemo<FlowRecord[]>(() => {
-    if (flowName && !sessionFlows.some((flow) => flow.name === flowName)) {
-      const explicit = flows.find((flow) => flow.name === flowName)
-      if (explicit) return [explicit, ...sessionFlows]
-    }
-    return sessionFlows
-  }, [flowName, sessionFlows, flows])
 
   const markStepDone = useCallback((step: StepId) => {
     setCompletion((previous) => (previous[step] ? previous : { ...previous, [step]: true }))
@@ -192,8 +183,8 @@ export function WorkflowProvider({ children }: { children: ReactNode }) {
     const options = toAlgorithmOptions(algorithms)
     setAlgorithmKey(options[0]?.key ?? '')
     setInputName(inputs[0]?.name ?? '')
-    setFlowName('')
-  }, [algorithms, inputs])
+    setFlowName(flows[0]?.name ?? '')
+  }, [algorithms, inputs, flows])
 
   const value = useMemo<WorkflowValue>(
     () => ({
@@ -208,7 +199,6 @@ export function WorkflowProvider({ children }: { children: ReactNode }) {
       sessionAlgorithms,
       sessionInputs,
       sessionFlows,
-      flowSelectOptions,
       setAlgorithmKey,
       setInputName,
       setOutputName,
@@ -233,7 +223,6 @@ export function WorkflowProvider({ children }: { children: ReactNode }) {
       sessionAlgorithms,
       sessionInputs,
       sessionFlows,
-      flowSelectOptions,
       markStepDone,
       recordAlgorithmUpload,
       recordInputUpload,

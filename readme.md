@@ -111,6 +111,7 @@ cd frontend && npm install && npm run dev
 - **主线流程** `/workflow/:step`：右侧 5 步流程条（上传算法 → 上传 input.json → 生成 flowCSV → 检验 flowCSV → 下载 flowCSV），
   列表仅展示本次流程上传/生成的资源，支持“重置流程”。
 - **生成流矩阵** `/generate`：选择已有算法与 `input.json` 运行，并查看/检查/下载流文件。
+- **检验算法流** `/check`：选择任意已生成的算法流（flowCSV）调用 checker 检验并查看结果。
 - **算法库 / input.json / flowCSV**：全局资源管理页面。
 
 接口与流程说明见 `接口文档.md`，设计文档见 `软件设计文档.md`，前端细节见 `frontend/README.md`。

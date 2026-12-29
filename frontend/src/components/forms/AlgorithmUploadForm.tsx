@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import { uploadAlgorithm } from '../../api/algorithms'
 import type { AlgorithmUploadResult } from '../../api/types'
@@ -10,10 +10,14 @@ import { Spinner } from '../Loading'
 
 interface AlgorithmUploadFormProps {
   onUploaded?: (result: AlgorithmUploadResult) => void | Promise<void>
+  /** 开始一次新的提交时回调（外部可据此清空上一次的结果提示） */
+  onStarted?: () => void
+  /** 校验失败或后端返回错误时回调；传入后由外部展示错误，表单内部不再重复渲染。 */
+  onFailed?: (error: unknown) => void
 }
 
 /** 步骤 1 表单：算法名 + 版本号 + .cpp 文件，后端同步编译。 */
-export function AlgorithmUploadForm({ onUploaded }: AlgorithmUploadFormProps) {
+export function AlgorithmUploadForm({ onUploaded, onStarted, onFailed }: AlgorithmUploadFormProps) {
   const [name, setName] = useState('')
   const [version, setVersion] = useState('v1')
   const [file, setFile] = useState<File | null>(null)
@@ -25,32 +29,50 @@ export function AlgorithmUploadForm({ onUploaded }: AlgorithmUploadFormProps) {
     setFile(event.target.files?.[0] ?? null)
   }
 
+  /** 校验失败：外部传入 onFailed 时交给外部展示，否则在表单内展示。 */
+  function fail(message: string) {
+    if (onFailed) {
+      onFailed(new Error(message))
+      return
+    }
+    setLocalError(message)
+  }
+
+  // 后端返回的错误（如编译失败）交给外部展示；用 ref 防止同一次错误重复上报
+  const reportedError = useRef<unknown>(null)
+  useEffect(() => {
+    if (!upload.error || upload.error === reportedError.current) return
+    reportedError.current = upload.error
+    onFailed?.(upload.error)
+  }, [upload.error, onFailed])
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     setLocalError(null)
+    onStarted?.()
 
     const trimmedName = name.trim()
     const trimmedVersion = version.trim()
     const nameError = validateName(trimmedName, '算法名')
     if (nameError) {
-      setLocalError(nameError)
+      fail(nameError)
       return
     }
     const versionError = validateName(trimmedVersion, '版本号')
     if (versionError) {
-      setLocalError(versionError)
+      fail(versionError)
       return
     }
     if (!file) {
-      setLocalError('请选择 .cpp 源码文件')
+      fail('请选择 .cpp 源码文件')
       return
     }
     if (!file.name.toLowerCase().endsWith('.cpp')) {
-      setLocalError('仅支持上传 .cpp 文件')
+      fail('仅支持上传 .cpp 文件')
       return
     }
     if (file.size > MAX_UPLOAD_BYTES) {
-      setLocalError(`文件大小 ${formatBytes(file.size)} 超过上限 ${formatBytes(MAX_UPLOAD_BYTES)}`)
+      fail(`文件大小 ${formatBytes(file.size)} 超过上限 ${formatBytes(MAX_UPLOAD_BYTES)}`)
       return
     }
 
@@ -100,14 +122,14 @@ export function AlgorithmUploadForm({ onUploaded }: AlgorithmUploadFormProps) {
         </label>
       </div>
 
-      {localError ? (
+      {!onFailed && localError ? (
         <div className="alert alert--error" role="alert">
           <div className="alert__head">
             <span className="alert__title">{localError}</span>
           </div>
         </div>
       ) : null}
-      <ErrorPanel error={upload.error} />
+      {!onFailed ? <ErrorPanel error={upload.error} /> : null}
 
       <div className="form__actions">
         <button type="submit" className="btn btn--primary" disabled={upload.pending}>

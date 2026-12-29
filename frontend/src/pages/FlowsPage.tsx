@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router'
 import { checkFlow, getFlowContent } from '../api/flows'
 import type { CheckResult } from '../api/types'
 import { Card, PageHeader } from '../components/Card'
+import { CheckOptionsToggle } from '../components/CheckOptionsToggle'
+import { CheckingStatus } from '../components/CheckingStatus'
 import { CheckResultView } from '../components/CheckResultView'
 import { ContentModal } from '../components/ContentModal'
 import { ErrorPanel } from '../components/ErrorPanel'
@@ -20,11 +22,12 @@ export default function FlowsPage() {
   const [checks, setChecks] = useState<Record<string, CheckResult>>({})
   const [selected, setSelected] = useState<string | null>(null)
   const [checkingName, setCheckingName] = useState<string | null>(null)
+  const [skipMemConflict, setSkipMemConflict] = useState(false)
 
   async function handleCheck(name: string) {
     setSelected(name)
     setCheckingName(name)
-    const result = await check.run(name)
+    const result = await check.run(name, { skipMemConflict })
     setCheckingName(null)
     if (result) setChecks((previous) => ({ ...previous, [result.flow_file]: result }))
   }
@@ -48,6 +51,12 @@ export default function FlowsPage() {
       />
 
       <Card title={`流文件列表（${flows.length}）`} description="检查未通过时后端仍返回 HTTP 200，以结果徽标为准。">
+        <CheckOptionsToggle
+          skipMemConflict={skipMemConflict}
+          onChange={setSkipMemConflict}
+          disabled={check.pending}
+        />
+        <CheckingStatus active={check.pending} />
         <FlowTable
           flows={flows}
           selectedName={selected ?? undefined}

@@ -3,35 +3,32 @@ import { useNavigate } from 'react-router'
 import { getInputContent } from '../../../api/inputs'
 import type { InputFile } from '../../../api/types'
 import { Card } from '../../../components/Card'
-import { CodeBlock } from '../../../components/CodeBlock'
 import { ContentModal } from '../../../components/ContentModal'
 import { InputUploadForm } from '../../../components/forms/InputUploadForm'
 import { InputTable } from '../../../components/tables/InputTable'
 import { useServiceData } from '../../../context/ServiceDataContext'
 import { useTextViewer } from '../../../hooks/useTextViewer'
 import { formatDateTime } from '../../../utils/format'
-import { INPUT_TEMPLATE_TEXT, downloadInputTemplate } from '../../../utils/inputTemplate'
+import { downloadInputTemplate } from '../../../utils/inputTemplate'
 import { StepHeader, StepNav } from '../StepNav'
 import { useWorkflow } from '../workflowState'
 
 /** 步骤 2：上传 input.json。 */
 export function StepUploadInput() {
-  const { inputs, refresh } = useServiceData()
-  const { inputName, setInputName, markStepDone } = useWorkflow()
+  const { refresh } = useServiceData()
+  const { inputName, sessionInputs, recordInputUpload } = useWorkflow()
   const navigate = useNavigate()
   const viewer = useTextViewer()
   const [uploaded, setUploaded] = useState<InputFile | null>(null)
 
   async function handleUploaded(result: InputFile) {
     setUploaded(result)
-    setInputName(result.name)
-    markStepDone('upload-input')
+    recordInputUpload(result.name)
     await refresh()
   }
 
   function handleUse(name: string) {
-    setInputName(name)
-    markStepDone('upload-input')
+    recordInputUpload(name)
     navigate('/workflow/generate-flow')
   }
 
@@ -68,40 +65,18 @@ export function StepUploadInput() {
         </Card>
       ) : null}
 
-      <Card title={`已上传 input.json（${inputs.length}）`} description="可查看内容、下载，或直接用于运行。">
+      <Card
+        title={`本次流程已上传 input.json（${sessionInputs.length}）`}
+        description="仅显示本次流程上传的 input.json；历史文件可在顶部“input.json”查看。"
+      >
         <InputTable
-          inputs={inputs}
+          inputs={sessionInputs}
           selectedName={inputName}
           onView={(name) => {
             void viewer.open(`input.json：${name}`, () => getInputContent(name))
           }}
           onUse={handleUse}
         />
-      </Card>
-
-      <Card title="input.json 结构要求" description="运行时会按下列结构校验，缺失或类型不符会返回 400。">
-        <ul className="spec-list">
-          <li>
-            <code>cluster</code>：对象，含 <code>name</code>、<code>spd_num</code>、<code>ocsd_num</code>、
-            <code>pod_num</code>、<code>server_num</code> 与非空 <code>server_list</code>。
-          </li>
-          <li>
-            <code>cluster.server_list[*]</code>：含 <code>spd_id</code>、<code>ocsd_id</code>、
-            <code>pod_id</code>、非空 <code>serId</code> 与非空 <code>rankIds</code>（所有 server 的 rank 不能重复）。
-          </li>
-          <li>
-            <code>ops</code>：非空数组，每项含 <code>op</code>、<code>data_size</code>、
-            <code>data_type</code>、<code>reduce_op</code>、非空 <code>rankIds</code>（必须是 cluster 中存在的 rank）。
-          </li>
-          <li>
-            支持算子：<code>allreduce</code>、<code>reducescatter</code> / <code>reduce_scatter</code>、
-            <code>allgather</code> / <code>all_gather</code>。
-          </li>
-        </ul>
-        <details className="details">
-          <summary>查看最小合法示例（2-rank AllReduce）</summary>
-          <CodeBlock maxHeight={320}>{INPUT_TEMPLATE_TEXT}</CodeBlock>
-        </details>
       </Card>
 
       <StepNav current="upload-input" />

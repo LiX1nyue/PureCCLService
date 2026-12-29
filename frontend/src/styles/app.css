@@ -776,6 +776,13 @@ h3 {
   padding-top: 4px;
 }
 
+.step-nav__end {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 .step-nav__done {
   color: var(--text-muted);
   font-size: 13px;

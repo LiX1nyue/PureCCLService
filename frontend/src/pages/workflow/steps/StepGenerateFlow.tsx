@@ -19,11 +19,9 @@ import { parseAlgorithmKey, validateName } from '../../../utils/names'
 import { StepHeader, StepNav } from '../StepNav'
 import { useWorkflow } from '../workflowState'
 
-const RECENT_FLOW_COUNT = 5
-
 /** 步骤 3：选定算法版本 + input.json，生成 flowCSV。 */
 export function StepGenerateFlow() {
-  const { algorithms, inputs, flows, refresh } = useServiceData()
+  const { algorithms, inputs, refresh } = useServiceData()
   const {
     algorithmKey,
     setAlgorithmKey,
@@ -33,6 +31,7 @@ export function StepGenerateFlow() {
     setOutputName,
     flowName,
     setFlowName,
+    sessionFlows,
     recordRun,
   } = useWorkflow()
   const navigate = useNavigate()
@@ -44,7 +43,6 @@ export function StepGenerateFlow() {
   const elapsed = useElapsed(run.pending)
 
   const options = useMemo(() => toAlgorithmOptions(algorithms), [algorithms])
-  const recentFlows = flows.slice(0, RECENT_FLOW_COUNT)
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -200,11 +198,11 @@ export function StepGenerateFlow() {
       ) : null}
 
       <Card
-        title={`最近生成的 flowCSV（${recentFlows.length} / ${flows.length}）`}
-        description="点击“选中”可把它设为后续检验、下载步骤的当前流文件。"
+        title={`本次流程生成的 flowCSV（${sessionFlows.length}）`}
+        description="仅显示本次流程生成的流文件；历史流可在顶部“flowCSV”查看。点击“选中”可把它设为后续检验、下载步骤的当前流文件。"
       >
         <FlowTable
-          flows={recentFlows}
+          flows={sessionFlows}
           selectedName={flowName}
           onSelect={setFlowName}
           onView={(name) => {

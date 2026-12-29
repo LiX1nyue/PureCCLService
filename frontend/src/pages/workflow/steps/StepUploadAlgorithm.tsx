@@ -9,28 +9,25 @@ import { AlgorithmTable } from '../../../components/tables/AlgorithmTable'
 import { useServiceData } from '../../../context/ServiceDataContext'
 import { useTextViewer } from '../../../hooks/useTextViewer'
 import { formatDateTime } from '../../../utils/format'
-import { algorithmKeyOf } from '../../../utils/names'
 import { StepHeader, StepNav } from '../StepNav'
 import { useWorkflow } from '../workflowState'
 
 /** 步骤 1：上传算法。 */
 export function StepUploadAlgorithm() {
-  const { algorithms, refresh } = useServiceData()
-  const { setAlgorithmKey, markStepDone } = useWorkflow()
+  const { refresh } = useServiceData()
+  const { sessionAlgorithms, recordAlgorithmUpload } = useWorkflow()
   const navigate = useNavigate()
   const viewer = useTextViewer()
   const [uploaded, setUploaded] = useState<AlgorithmUploadResult | null>(null)
 
   async function handleUploaded(result: AlgorithmUploadResult) {
     setUploaded(result)
-    markStepDone('upload-algorithm')
-    setAlgorithmKey(algorithmKeyOf(result.name, result.version))
+    recordAlgorithmUpload(result.name, result.version)
     await refresh()
   }
 
   function handleUse(name: string, version: string) {
-    setAlgorithmKey(algorithmKeyOf(name, version))
-    markStepDone('upload-algorithm')
+    recordAlgorithmUpload(name, version)
     navigate('/workflow/generate-flow')
   }
 
@@ -61,11 +58,11 @@ export function StepUploadAlgorithm() {
       ) : null}
 
       <Card
-        title={`已上传算法（${algorithms.length}）`}
-        description="可查看或下载源码，也可以直接选一个版本进入运行步骤。"
+        title={`本次流程已上传算法（${sessionAlgorithms.length}）`}
+        description="仅显示本次流程上传的算法；历史算法可在顶部“算法库”查看。"
       >
         <AlgorithmTable
-          algorithms={algorithms}
+          algorithms={sessionAlgorithms}
           onViewSource={(name, version) => {
             void viewer.open(`算法源码：${name} / ${version}`, () => getAlgorithmSource(name, version))
           }}

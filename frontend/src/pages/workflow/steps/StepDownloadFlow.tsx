@@ -6,7 +6,6 @@ import { ErrorPanel } from '../../../components/ErrorPanel'
 import { Spinner } from '../../../components/Loading'
 import { StatusBadge } from '../../../components/StatusBadge'
 import { FlowTable } from '../../../components/tables/FlowTable'
-import { useServiceData } from '../../../context/ServiceDataContext'
 import { useAsyncAction } from '../../../hooks/useAsyncAction'
 import { formatBytes, formatDateTime } from '../../../utils/format'
 import { countOpFiles } from '../../../utils/inputTemplate'
@@ -15,12 +14,12 @@ import { useWorkflow } from '../workflowState'
 
 /** 步骤 5：下载 flowCSV（单 op → .csv，多 op → .zip）。 */
 export function StepDownloadFlow() {
-  const { flows } = useServiceData()
-  const { flowName, setFlowName, checks, downloaded, recordDownload } = useWorkflow()
+  const { flowName, setFlowName, checks, downloaded, recordDownload, sessionFlows, flowSelectOptions } =
+    useWorkflow()
   const preview = useAsyncAction(getFlowContent)
   const { reset } = preview
 
-  const current = flows.find((flow) => flow.name === flowName) ?? null
+  const current = flowSelectOptions.find((flow) => flow.name === flowName) ?? null
   const check = flowName ? checks[flowName] : undefined
   const opCount = preview.data ? countOpFiles(preview.data) : null
 
@@ -44,10 +43,12 @@ export function StepDownloadFlow() {
               className="field__input"
               value={flowName}
               onChange={(event) => setFlowName(event.target.value)}
-              disabled={flows.length === 0}
+              disabled={flowSelectOptions.length === 0}
             >
-              {flows.length === 0 ? <option value="">暂无 flowCSV，请先完成步骤 3</option> : null}
-              {flows.map((flow) => (
+              {flowSelectOptions.length === 0 ? (
+                <option value="">暂无本次流程生成的 flowCSV，请先完成步骤 3</option>
+              ) : null}
+              {flowSelectOptions.map((flow) => (
                 <option key={flow.name} value={flow.name}>
                   {flow.name}
                 </option>
@@ -130,9 +131,12 @@ export function StepDownloadFlow() {
         {preview.data ? <CodeBlock maxHeight={360}>{preview.data}</CodeBlock> : null}
       </Card>
 
-      <Card title={`全部 flowCSV（${flows.length}）`} description="也可以在列表中直接下载任意流文件。">
+      <Card
+        title={`本次流程生成的 flowCSV（${sessionFlows.length}）`}
+        description="仅显示本次流程生成的流文件；历史流可在顶部“flowCSV”查看。"
+      >
         <FlowTable
-          flows={flows}
+          flows={sessionFlows}
           selectedName={flowName}
           checks={checks}
           onSelect={setFlowName}

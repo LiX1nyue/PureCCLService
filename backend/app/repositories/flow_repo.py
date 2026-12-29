@@ -12,6 +12,7 @@ def create_flow(
     name: str,
     algorithm: str,
     version: str,
+    input_name: str = "",
     params_json: str,
     directory: str,
     created_at: str,
@@ -22,11 +23,20 @@ def create_flow(
             db.execute(
                 """
                 INSERT INTO flows (
-                    name, algorithm, version, params_json,
+                    name, algorithm, version, input_name, params_json,
                     directory, created_at, size
-                ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                (name, algorithm, version, params_json, directory, created_at, size),
+                (
+                    name,
+                    algorithm,
+                    version,
+                    input_name,
+                    params_json,
+                    directory,
+                    created_at,
+                    size,
+                ),
             )
         except sqlite3.IntegrityError:
             return False
@@ -46,7 +56,7 @@ def get_flow(name: str) -> dict | None:
     with connection() as db:
         row = db.execute(
             """
-            SELECT id, name, algorithm, version, params_json,
+            SELECT id, name, algorithm, version, input_name, params_json,
                    directory, created_at, size
             FROM flows
             WHERE name = ?
@@ -60,7 +70,7 @@ def list_flows() -> list[dict]:
     with connection() as db:
         rows = db.execute(
             """
-            SELECT name, algorithm, version, created_at, size
+            SELECT name, algorithm, version, input_name, created_at, size
             FROM flows
             ORDER BY created_at DESC, id DESC
             """

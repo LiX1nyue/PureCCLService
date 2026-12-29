@@ -27,11 +27,21 @@ CREATE TABLE IF NOT EXISTS algorithm_versions (
     UNIQUE(name, version)
 );
 
+CREATE TABLE IF NOT EXISTS inputs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL UNIQUE,
+    path TEXT NOT NULL,
+    size INTEGER NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS flows (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL UNIQUE,
     algorithm TEXT NOT NULL,
     version TEXT NOT NULL,
+    input_name TEXT NOT NULL DEFAULT '',
     params_json TEXT NOT NULL,
     directory TEXT NOT NULL,
     created_at TEXT NOT NULL,
@@ -57,6 +67,13 @@ def init_db() -> None:
     try:
         connection.execute("PRAGMA journal_mode = WAL")
         connection.executescript(SCHEMA_SQL)
+        flow_columns = {
+            row[1] for row in connection.execute("PRAGMA table_info(flows)").fetchall()
+        }
+        if "input_name" not in flow_columns:
+            connection.execute(
+                "ALTER TABLE flows ADD COLUMN input_name TEXT NOT NULL DEFAULT ''"
+            )
         connection.commit()
     finally:
         connection.close()

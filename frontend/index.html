@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PureCCLService</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; max-width: 1040px; margin: 24px auto; padding: 0 16px; }
+    input, button, select, textarea { font: inherit; padding: 4px 6px; }
+    table { width: 100%; border-collapse: collapse; margin: 8px 0 18px; }
+    th, td { border: 1px solid #ddd; padding: 4px 6px; text-align: left; vertical-align: top; }
+    .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; }
+    .versions span { display: inline-flex; gap: 4px; align-items: center; margin-right: 10px; }
+    a { color: #0645ad; }
+    pre { background: #f6f6f6; padding: 10px; overflow: auto; max-height: 380px; white-space: pre-wrap; }
+    #msg { color: #b00; white-space: pre-wrap; }
+  </style>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+</head>
+<body>
+<div id="app">
+  <h1>PureCCLService</h1>
+
+  <h2>上传算法</h2>
+  <div class="row">
+    <input v-model="upAlg.name" placeholder="算法名">
+    <input v-model="upAlg.version" placeholder="版本">
+    <input type="file" accept=".cpp" @change="upAlg.file = $event.target.files[0]">
+    <button @click="uploadAlg">上传</button>
+  </div>
+
+  <h2>已上传算法</h2>
+  <table>
+    <tr><th>算法</th><th>版本 / 操作</th><th>更新时间</th></tr>
+    <tr v-for="a in algs" :key="a.name">
+      <td>{{ a.name }}</td>
+      <td class="versions">
+        <span v-for="v in a.versions" :key="v">
+          {{ v }}
+          <button @click="viewSource(a.name, v)">查看</button>
+          <a :href="url('/api/algorithms/' + encodeURIComponent(a.name) + '/versions/' + encodeURIComponent(v) + '/source/download')">下载</a>
+          <button @click="pick(a.name, v)">选择运行</button>
+        </span>
+      </td>
+      <td>{{ a.updated_at }}</td>
+    </tr>
+  </table>
+
+  <h2>上传 input.json</h2>
+  <div class="row">
+    <input v-model="upInput.name" placeholder="名称（可选，默认取文件名）">
+    <input type="file" accept=".json,application/json" @change="upInput.file = $event.target.files[0]">
+    <button @click="uploadInput">上传</button>
+  </div>
+
+  <h2>已上传 input.json</h2>
+  <table>
+    <tr><th>名称</th><th>大小</th><th>更新时间</th><th>操作</th></tr>
+    <tr v-for="i in inputs" :key="i.name">
+      <td>{{ i.name }}</td>
+      <td>{{ i.size }}</td>
+      <td>{{ i.updated_at }}</td>
+      <td>
+        <button @click="viewInput(i.name)">查看</button>
+        <a :href="url('/api/inputs/' + encodeURIComponent(i.name) + '/download')">下载</a>
+      </td>
+    </tr>
+  </table>
+
+  <h2>生成 FlowCSV</h2>
+  <div class="row">
+    <select v-model="run.alg">
+      <option value="">选择算法版本</option>
+      <option v-for="o in algOptions" :key="o.key" :value="o.key">{{ o.label }}</option>
+    </select>
+    <select v-model="run.input">
+      <option value="">选择 input.json</option>
+      <option v-for="i in inputs" :key="i.name" :value="i.name">{{ i.name }}</option>
+    </select>
+    <input v-model="run.output" placeholder="输出流名（可选）">
+    <button @click="runIt">运行</button>
+  </div>
+
+  <h2>已生成 FlowCSV</h2>
+  <table>
+    <tr><th>流文件名</th><th>算法 / 版本</th><th>input.json</th><th>生成时间</th><th>大小</th><th>操作</th></tr>
+    <tr v-for="f in flows" :key="f.name">
+      <td>{{ f.name }}</td>
+      <td>{{ f.algorithm }} / {{ f.version }}</td>
+      <td>{{ f.input_name || '-' }}</td>
+      <td>{{ f.created_at }}</td>
+      <td>{{ f.size }}</td>
+      <td>
+        <button @click="viewFlow(f.name)">查看</button>
+        <button @click="checkFlow(f.name)">检查</button>
+        <a :href="url('/api/flows/' + encodeURIComponent(f.name) + '/download')">下载</a>
+      </td>
+    </tr>
+  </table>
+
+  <pre id="msg" v-if="msg">{{ msg }}</pre>
+  <div v-if="panelTitle">
+    <h3>{{ panelTitle }}</h3>
+    <pre>{{ panelText }}</pre>
+  </div>
+</div>
+
+<script>
+const { createApp, ref, computed, onMounted } = Vue;
+
+function resolveApiBase() {
+  const query = new URLSearchParams(location.search).get('api');
+  if (query) return query.replace(/\/+$/, '');
+  if (location.protocol === 'file:') return 'http://127.0.0.1:5000';
+  if (location.port === '5173') return `${location.protocol}//${location.hostname}:5000`;
+  return '';
+}
+const API_BASE = resolveApiBase();
+
+function errorText(body) {
+  if (typeof body === 'string') return body;
+  const d = body.detail || {};
+  const extra = d.compile_log || d.log || d.error || (Object.keys(d).length ? JSON.stringify(d) : '');
+  return [body.message || '请求失败', extra].filter(Boolean).join('\n');
+}
+
+createApp({
+  setup() {
+    const algs = ref([]);
+    const inputs = ref([]);
+    const flows = ref([]);
+    const upAlg = ref({ name: '', version: 'v1', file: null });
+    const upInput = ref({ name: '', file: null });
+    const run = ref({ alg: '', input: '', output: '' });
+    const msg = ref('');
+    const panelTitle = ref('');
+    const panelText = ref('');
+
+    const algOptions = computed(() =>
+      algs.value.flatMap(a => a.versions.map(v => ({
+        key: `${a.name}/${v}`,
+        label: `${a.name} / ${v}`,
+      })))
+    );
+
+    function url(path) {
+      return API_BASE + path;
+    }
+
+    async function req(path, opt) {
+      const res = await fetch(url(path), opt);
+      const ct = res.headers.get('content-type') || '';
+      const body = ct.includes('json') ? await res.json() : await res.text();
+      if (!res.ok) throw new Error(errorText(body));
+      return body;
+    }
+
+    async function refresh() {
+      try {
+        const [a, i, f] = await Promise.all([
+          req('/api/algorithms'), req('/api/inputs'), req('/api/flows'),
+        ]);
+        algs.value = a.data;
+        inputs.value = i.data;
+        flows.value = f.data;
+        if (!algOptions.value.some(o => o.key === run.value.alg)) {
+          run.value.alg = algOptions.value[0]?.key || '';
+        }
+        if (!inputs.value.some(i => i.name === run.value.input)) {
+          run.value.input = inputs.value[0]?.name || '';
+        }
+      } catch (e) {
+        msg.value = e.message;
+      }
+    }
+
+    async function uploadAlg() {
+      msg.value = '';
+      try {
+        const fd = new FormData();
+        fd.append('name', upAlg.value.name);
+        fd.append('version', upAlg.value.version);
+        if (upAlg.value.file) fd.append('file', upAlg.value.file);
+        const r = await req('/api/algorithms', { method: 'POST', body: fd });
+        msg.value = `上传成功：${r.data.name} / ${r.data.version}`;
+        await refresh();
+      } catch (e) {
+        msg.value = e.message;
+      }
+    }
+
+    async function uploadInput() {
+      msg.value = '';
+      try {
+        const fd = new FormData();
+        if (upInput.value.name) fd.append('name', upInput.value.name);
+        if (upInput.value.file) fd.append('file', upInput.value.file);
+        const r = await req('/api/inputs', { method: 'POST', body: fd });
+        msg.value = `上传成功：${r.data.name}`;
+        await refresh();
+      } catch (e) {
+        msg.value = e.message;
+      }
+    }
+
+    function pick(name, version) {
+      run.value.alg = `${name}/${version}`;
+    }
+
+    async function runIt() {
+      msg.value = '';
+      try {
+        if (!run.value.alg) throw new Error('请选择算法版本');
+        if (!run.value.input) throw new Error('请选择 input.json');
+        const [name, version] = run.value.alg.split('/');
+        const payload = { input_name: run.value.input };
+        if (run.value.output) payload.output_name = run.value.output;
+        const r = await req(
+          `/api/algorithms/${encodeURIComponent(name)}/versions/${encodeURIComponent(version)}/run`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          }
+        );
+        msg.value = `运行成功：${r.data.flow_file}`;
+        await refresh();
+      } catch (e) {
+        msg.value = e.message;
+      }
+    }
+
+    async function showContent(path, title) {
+      msg.value = '';
+      try {
+        panelTitle.value = title;
+        panelText.value = await req(path);
+      } catch (e) {
+        msg.value = e.message;
+      }
+    }
+
+    function viewSource(name, version) {
+      showContent(
+        `/api/algorithms/${encodeURIComponent(name)}/versions/${encodeURIComponent(version)}/source`,
+        `算法源码：${name} / ${version}`
+      );
+    }
+
+    function viewInput(name) {
+      showContent(`/api/inputs/${encodeURIComponent(name)}`, `input.json：${name}`);
+    }
+
+    function viewFlow(name) {
+      showContent(`/api/flows/${encodeURIComponent(name)}`, `FlowCSV：${name}`);
+    }
+
+    async function checkFlow(name) {
+      msg.value = '';
+      try {
+        const r = await req(`/api/flows/${encodeURIComponent(name)}/check`);
+        panelTitle.value = `检查：${name}（${r.data.passed ? '通过' : '未通过'}）`;
+        panelText.value = r.data.check_info;
+      } catch (e) {
+        msg.value = e.message;
+      }
+    }
+
+    onMounted(refresh);
+    return {
+      algs, inputs, flows, upAlg, upInput, run, msg, panelTitle, panelText,
+      algOptions, url, uploadAlg, uploadInput, pick, runIt,
+      viewSource, viewInput, viewFlow, checkFlow,
+    };
+  },
+}).mount('#app');
+</script>
+</body>
+</html>

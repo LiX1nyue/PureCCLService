@@ -39,7 +39,9 @@ class Config:
     )
 
     PURECCL_UPLOAD_TIMEOUT = int(os.environ.get("PURECCL_UPLOAD_TIMEOUT", "300"))
-    PURECCL_RUN_TIMEOUT = int(os.environ.get("PURECCL_RUN_TIMEOUT", "300"))
+    PURECCL_RUN_TIMEOUT = int(os.environ.get("PURECCL_RUN_TIMEOUT", "1800"))
+    PURECCL_RUN_MEMORY = os.environ.get("PURECCL_RUN_MEMORY", "2g")
+    PURECCL_RUN_CPUS = os.environ.get("PURECCL_RUN_CPUS", "1")
     FLOWCHECKER_TIMEOUT = int(os.environ.get("FLOWCHECKER_TIMEOUT", "60"))
     MAX_CONTENT_LENGTH = int(
         os.environ.get("MAX_CONTENT_LENGTH", str(20 * 1024 * 1024))

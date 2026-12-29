@@ -25,8 +25,10 @@ from ..utils.storage import safe_join
 from ..utils.validators import (
     validate_algorithm_name,
     validate_flow_name,
+    validate_pureccl_input,
     validate_version,
 )
+from .input_service import read_input_for_run
 
 
 def _get_data_dir() -> Path:
@@ -79,6 +81,7 @@ def _publish_flow(
     params_json: str,
     name: str,
     version: str,
+    input_name: str,
     output_name: str | None,
 ) -> tuple[str, str, int]:
     flows_root = _get_flows_root()
@@ -98,6 +101,7 @@ def _publish_flow(
             name=flow_name,
             algorithm=name,
             version=version,
+            input_name=input_name,
             params_json=params_json,
             directory=str(final_dir),
             created_at=created_at,
@@ -127,7 +131,8 @@ def run_algorithm(
     *,
     name: str,
     version: str,
-    params: dict,
+    params: dict | None = None,
+    input_name: str | None = None,
     output_name: str | None,
 ) -> dict:
     """接口 2：通过 algo_manager 运行算法，并发布本次运行的多 op 输出目录。"""
@@ -139,6 +144,23 @@ def run_algorithm(
     record = algorithm_repo.get_algorithm(name, version)
     if record is None:
         raise NotFoundError("算法或版本不存在")
+
+    if input_name is not None:
+        flow_input_name, params_json = read_input_for_run(input_name)
+        try:
+            params_obj = json.loads(params_json)
+        except json.JSONDecodeError as exc:
+            raise BadRequestError("input.json 不是合法的 JSON") from exc
+        validate_pureccl_input(params_obj)
+    else:
+        if params is None:
+            params = {}
+        validate_pureccl_input(params)
+        try:
+            params_json = json.dumps(params, ensure_ascii=False, allow_nan=False)
+        except (TypeError, ValueError) as exc:
+            raise BadRequestError("params 无法序列化为 JSON") from exc
+        flow_input_name = ""
 
     if output_name is not None:
         final_dir = safe_join(_get_flows_root(), output_name)
@@ -156,12 +178,14 @@ def run_algorithm(
     if not workspace.is_dir():
         raise AppError("PureCCL 工作区不存在", {"workspace": str(workspace)})
 
-    try:
-        params_json = json.dumps(params, ensure_ascii=False, allow_nan=False)
-    except (TypeError, ValueError) as exc:
-        raise BadRequestError("params 无法序列化为 JSON") from exc
-
-    timeout = float(current_app.config.get("PURECCL_RUN_TIMEOUT", 300))
+    timeout = float(current_app.config.get("PURECCL_RUN_TIMEOUT", 1800))
+    run_env = os.environ.copy()
+    run_env["PURECCL_RUN_MEMORY"] = str(
+        current_app.config.get("PURECCL_RUN_MEMORY", "2g")
+    )
+    run_env["PURECCL_RUN_CPUS"] = str(
+        current_app.config.get("PURECCL_RUN_CPUS", "1")
+    )
     with tempfile.TemporaryDirectory(dir=str(_get_tmp_root())) as tmp_dir_str:
         tmp_dir = Path(tmp_dir_str)
         input_path = tmp_dir / "input.json"
@@ -183,7 +207,7 @@ def run_algorithm(
             str(workspace),
         ]
         try:
-            result = run_command(command, timeout=timeout)
+            result = run_command(command, timeout=timeout, env=run_env)
         except OSError as exc:
             raise AppError(
                 "无法执行 algo_manager",
@@ -200,6 +224,11 @@ def run_algorithm(
             if result.timed_out:
                 parts.append(f"运行超时（超过 {int(timeout)} 秒）")
             log = "\n".join(parts) or "算法运行失败"
+            if "command exited with code 137" in log:
+                log += (
+                    "\n提示：运行容器可能因内存不足被终止，"
+                    "可调大 PURECCL_RUN_MEMORY 后重试"
+                )
             raise UnprocessableError("算法运行失败", {"log": log})
 
         if not output_dir.is_dir():
@@ -211,6 +240,7 @@ def run_algorithm(
             params_json=params_json,
             name=name,
             version=version,
+            input_name=flow_input_name,
             output_name=output_name,
         )
 
@@ -218,5 +248,6 @@ def run_algorithm(
         "flow_file": flow_name,
         "algorithm": name,
         "version": version,
+        "input_name": flow_input_name or None,
         "created_at": created_at,
     }

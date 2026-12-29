@@ -24,6 +24,7 @@ instance/
 backend/data/app.db
 backend/data/app.db-*
 backend/data/algorithms/
+backend/data/inputs/
 backend/data/flows/
 backend/data/tmp/
 *.log

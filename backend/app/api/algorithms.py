@@ -4,6 +4,7 @@ from flask import Blueprint, Response, request
 from werkzeug.exceptions import BadRequest
 
 from ..services.algorithm_service import (
+    download_algorithm_source,
     get_algorithm_source,
     list_algorithms,
     upload_algorithm,
@@ -44,9 +45,18 @@ def run_algorithm_view(name: str, version: str):
     """接口 2：运行指定算法并生成流文件。"""
     payload = _request_json_object()
 
-    params = payload.get("params", {})
-    if not isinstance(params, dict):
-        raise BadRequest("params 必须是 JSON 对象")
+    input_name = payload.get("input_name")
+    if input_name is not None and not isinstance(input_name, str):
+        raise BadRequest("input_name 必须是字符串")
+
+    if input_name is not None:
+        if "params" in payload:
+            raise BadRequest("input_name 与 params 不能同时提供")
+        params = None
+    else:
+        params = payload.get("params", {})
+        if not isinstance(params, dict):
+            raise BadRequest("params 必须是 JSON 对象")
 
     output_name = payload.get("output_name")
     if output_name is not None and not isinstance(output_name, str):
@@ -56,6 +66,7 @@ def run_algorithm_view(name: str, version: str):
         name=name,
         version=version,
         params=params,
+        input_name=input_name,
         output_name=output_name,
     )
     return ok(result)
@@ -72,3 +83,14 @@ def get_algorithm_source_view(name: str, version: str):
     """接口 6：按算法名和版本获取完整源代码。"""
     source = get_algorithm_source(name, version)
     return Response(source, content_type="text/plain; charset=utf-8")
+
+
+@bp.get("/<name>/versions/<version>/source/download")
+def download_algorithm_source_view(name: str, version: str):
+    """下载指定算法版本的源码文件。"""
+    filename, data = download_algorithm_source(name, version)
+    return Response(
+        data,
+        content_type="text/plain; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )

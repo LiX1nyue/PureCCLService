@@ -91,8 +91,7 @@ def list_algorithms() -> list[dict]:
     return sorted(grouped.values(), key=lambda item: item["name"])
 
 
-def get_algorithm_source(name: str, version: str) -> str:
-    """接口 6：按逻辑算法名和版本读取 PureCCL revision 中的完整源码。"""
+def _resolve_algorithm_source(name: str, version: str) -> tuple[str, str, Path]:
     name = validate_algorithm_name(name)
     version = validate_version(version)
 
@@ -106,8 +105,18 @@ def get_algorithm_source(name: str, version: str) -> str:
         raise AppError("算法源码路径不合法")
     if not source_path.is_file():
         raise AppError("算法源码文件不存在")
+    return name, version, source_path
 
+
+def get_algorithm_source(name: str, version: str) -> str:
+    """接口 6：按逻辑算法名和版本读取 PureCCL revision 中的完整源码。"""
+    _, _, source_path = _resolve_algorithm_source(name, version)
     try:
         return source_path.read_text(encoding="utf-8")
     except UnicodeDecodeError as exc:
         raise AppError("算法源码文件编码异常") from exc
+
+
+def download_algorithm_source(name: str, version: str) -> tuple[str, bytes]:
+    name, version, source_path = _resolve_algorithm_source(name, version)
+    return f"{name}_{version}.cpp", source_path.read_bytes()

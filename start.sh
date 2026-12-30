@@ -139,7 +139,9 @@ if [ ! -x "$ROOT/third_party/cclflowschecker/build/cclflows-check" ]; then
     cd "$ROOT/third_party/cclflowschecker"
     g++ -std=c++17 -O2 -Wall -Wextra \
       src/main.cpp src/io.cpp src/checker.cpp \
+      src/mem_conflict_checkers/mem_conflict_helpers.cpp \
       src/mem_conflict_checkers/mem_conflict_checker.cpp \
+      src/mem_conflict_checkers/mem_conflict_checker_bitset_closure.cpp \
       src/mem_conflict_checkers/mem_conflict_checker_dependency_closure.cpp \
       src/semantic_checkers/semantic_checker.cpp \
       src/semantic_checkers/semantic_helpers.cpp \

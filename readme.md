@@ -21,8 +21,8 @@
 | 依赖 | 说明 |
 |---|---|
 | Git | 需要初始化子模块 `third_party/pureccl`、`third_party/cclflowschecker` |
-| Conda | 用于 Python 后端环境 `pure_ccl_service`（`environment.yml`，Python 3.13 + Flask） |
-| Node.js | `^20.19` 或 `>=22.12`（Vite 7 要求）；可用 `conda install -c conda-forge nodejs=22` 安装 |
+| Python | 3.12+，用于创建 `.venv` 后端环境（`backend/requirements.txt`，Flask） |
+| Node.js | `^20.19` 或 `>=22.12`（Vite 7 要求） |
 | g++ | 用于按需编译 `algo_manager` 与 `cclflows-check` |
 | Docker | 上传/运行算法时需要，且需本地已有 PureCCL 镜像（见下方“构建 PureCCL 镜像”） |
 
@@ -42,15 +42,13 @@ git submodule update --init --recursive
 ### 2. 准备环境
 
 ```bash
-# Python 后端环境（环境名：pure_ccl_service）
-conda env create -f environment.yml
-
-# 若机器上还没有 Node.js / npm
-conda install -c conda-forge nodejs=22
+# Python 后端虚拟环境（.venv）
+python3 -m venv .venv
+.venv/bin/python -m pip install -r backend/requirements.txt
 ```
 
-`start.sh` 会自动定位 conda 环境 `pure_ccl_service`（无需手动 `conda activate`），
-也可用 `PYTHON` 环境变量指定解释器。
+`start.sh` 会自动使用项目根目录的 `.venv`（不存在时自动创建并安装 Flask），
+无需手动激活虚拟环境；也可用 `PYTHON` 环境变量指定解释器。
 
 ### 3. 构建 PureCCL 镜像（首次使用前）
 
@@ -70,7 +68,7 @@ cd third_party/pureccl && ./docker/build.sh && cd ../..
 
 脚本会自动完成：
 
-1. 定位 conda 环境 `pure_ccl_service` 中的 Python（缺少 Flask 时自动安装依赖）；
+1. 定位 `.venv` 中的 Python（不存在时自动创建 `.venv`，缺少 Flask 时自动安装依赖）；
 2. 按需编译 `third_party/pureccl/.pureccl/bin/algo_manager` 与 `third_party/cclflowschecker/build/cclflows-check`；
 3. `frontend/node_modules` 不存在时自动执行 `npm ci`；
 4. 启动后端（`http://127.0.0.1:5000`）与前端开发服务器（`http://127.0.0.1:5173`）。
@@ -99,10 +97,10 @@ cd frontend && npm install && npm run dev
 
 ## 环境
 
-- Python 后端使用 conda 环境 `pure_ccl_service`（`environment.yml`，Python 3.13 + Flask），
-  `start.sh` 会自动定位该环境，无需手动激活；也可用 `PYTHON` 环境变量覆盖。
-  重建环境：`conda env create -f environment.yml`（或 `conda activate pure_ccl_service`）。
-- 前端使用 `frontend/` 下的 Node 工具链（Node ^20.19 或 >=22.12，可 `conda install -c conda-forge nodejs=22`）。
+- Python 后端使用项目根目录的 `.venv`（`backend/requirements.txt`，Flask），
+  `start.sh` 会自动使用该环境，无需手动激活；也可用 `PYTHON` 环境变量覆盖。
+  重建环境：`rm -rf .venv && python3 -m venv .venv && .venv/bin/python -m pip install -r backend/requirements.txt`。
+- 前端使用 `frontend/` 下的 Node 工具链（Node ^20.19 或 >=22.12）。
 - 运行期数据位于 `backend/data/`（`app.db`、`algorithms/`、`inputs/`、`flows/`、`tmp/`），
   已被 `.gitignore` 忽略，不同克隆目录之间的数据互不共享。
 

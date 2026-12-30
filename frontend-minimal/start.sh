@@ -10,44 +10,17 @@ BACKEND_PORT="${BACKEND_PORT:-5000}"
 FRONTEND_HOST="${FRONTEND_HOST:-127.0.0.1}"
 FRONTEND_PORT="${FRONTEND_PORT:-5173}"
 
-CONDA_ENV_NAME="${PURECCL_CONDA_ENV:-pure_ccl_service}"
-
-find_conda_python() {
-  local root candidate
-  if [ -n "${CONDA_PREFIX:-}" ] && [ "$(basename "$CONDA_PREFIX")" = "$CONDA_ENV_NAME" ] \
-     && [ -x "$CONDA_PREFIX/bin/python" ]; then
-    echo "$CONDA_PREFIX/bin/python"
-    return 0
-  fi
-  for root in \
-    "${CONDA_EXE:+$(dirname "$(dirname "$CONDA_EXE")")}" \
-    "$HOME/miniconda3" \
-    "$HOME/anaconda3" \
-    "$HOME/miniforge3" \
-    "/opt/conda"; do
-    [ -n "$root" ] || continue
-    candidate="$root/envs/$CONDA_ENV_NAME/bin/python"
-    if [ -x "$candidate" ]; then
-      echo "$candidate"
-      return 0
-    fi
-  done
-  return 1
-}
-
 find_python() {
   if [ -n "${PYTHON:-}" ]; then
     echo "$PYTHON"
-  elif CONDA_PYTHON="$(find_conda_python)"; then
-    echo "$CONDA_PYTHON"
   elif [ -x "$ROOT/.venv/bin/python" ]; then
     echo "$ROOT/.venv/bin/python"
   elif command -v python3 >/dev/null 2>&1; then
-    echo python3
-  elif command -v python >/dev/null 2>&1; then
-    echo python
+    echo "[setup] 创建 Python 虚拟环境 $ROOT/.venv ..." >&2
+    python3 -m venv "$ROOT/.venv"
+    echo "$ROOT/.venv/bin/python"
   else
-    echo "未找到 Python（可设置 PYTHON 指定解释器，或创建 conda 环境：conda env create -f environment.yml）" >&2
+    echo "未找到 Python（请安装 python3，或设置 PYTHON 指定解释器；也可手动执行 python3 -m venv .venv）" >&2
     exit 1
   fi
 }

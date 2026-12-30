@@ -1,9 +1,0 @@
-name: pure_ccl_service
-channels:
-  - conda-forge
-  - defaults
-dependencies:
-  - python=3.13
-  - pip
-  - pip:
-      - Flask>=3.0,<4

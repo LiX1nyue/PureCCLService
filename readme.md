@@ -113,3 +113,7 @@ cd frontend && npm install && npm run dev
 - **算法库 / input.json / flowCSV**：全局资源管理页面。
 
 接口与流程说明见 `接口文档.md`，设计文档见 `软件设计文档.md`，前端细节见 `frontend/README.md`。
+
+## 许可证
+
+本项目采用 [Apache License 2.0](LICENSE) 许可。`third_party/` 下的子模块 PureCCL 与 CCLFlowsChecker 也采用 Apache License 2.0，各自许可证见其目录中的 `LICENSE` 文件。

@@ -16,12 +16,19 @@ bp = Blueprint("inputs", __name__, url_prefix="/api/inputs")
 
 @bp.post("")
 def upload_input_view():
-    """上传或更新 input.json 文件。"""
+    """上传或更新 input.json 文件，支持 multipart 文件或表单粘贴内容。"""
     input_name = request.form.get("name")
     input_file = request.files.get("file")
-    if input_file is None:
-        raise BadRequest("缺少 file")
-    return ok(upload_input(input_name, input_file))
+    input_content = request.form.get("content")
+
+    if input_file is None and input_content is None:
+        raise BadRequest("缺少 file 或 content")
+    if input_file is not None and input_content is not None:
+        raise BadRequest("file 与 content 只能提供一种")
+    if input_file is None and not (input_content or "").strip():
+        raise BadRequest("粘贴的 input.json 内容为空")
+
+    return ok(upload_input(input_name, file=input_file, content=input_content))
 
 
 @bp.get("")

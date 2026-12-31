@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { getAlgorithmSource } from '../api/algorithms'
 import type { AlgorithmUploadResult } from '../api/types'
-import { Card, PageHeader } from '../components/Card'
+import { Card } from '../components/Card'
 import { ContentModal } from '../components/ContentModal'
 import { AlgorithmUploadForm } from '../components/forms/AlgorithmUploadForm'
 import { AlgorithmTable } from '../components/tables/AlgorithmTable'
@@ -24,9 +24,9 @@ export default function AlgorithmsPage() {
 
   return (
     <div className="page">
-      <PageHeader
-        title="算法库"
-        description="管理已上传的 PureCCL 单文件 C++ 算法及其版本。"
+      <Card
+        title="上传或更新算法"
+        description="支持上传 .cpp 文件或粘贴源码；相同 (name, version) 会覆盖逻辑版本，编译失败不覆盖旧版本。"
         actions={
           <button
             type="button"
@@ -36,9 +36,7 @@ export default function AlgorithmsPage() {
             前往主线流程
           </button>
         }
-      />
-
-      <Card title="上传或更新算法" description="支持上传 .cpp 文件或粘贴源码；相同 (name, version) 会覆盖逻辑版本，编译失败不覆盖旧版本。">
+      >
         <AlgorithmUploadForm onUploaded={handleUploaded} />
         {uploaded ? (
           <p className="text">

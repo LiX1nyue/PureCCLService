@@ -50,20 +50,35 @@ def _resolve_input_path(input_name: str) -> tuple[dict, Path]:
     return record, path
 
 
-def upload_input(input_name: str | None, file: FileStorage) -> dict:
-    filename = file.filename or ""
-    if not filename.lower().endswith(".json"):
+def upload_input(
+    input_name: str | None,
+    file: FileStorage | None = None,
+    content: str | None = None,
+) -> dict:
+    if file is None and content is None:
+        raise BadRequestError("缺少 file 或 content")
+    if file is not None and content is not None:
+        raise BadRequestError("file 与 content 只能提供一种")
+
+    filename = (file.filename or "") if file is not None else ""
+    if file is not None and not filename.lower().endswith(".json"):
         raise BadRequestError("仅支持上传 .json 文件")
 
     candidate = (input_name or "").strip()
     if not candidate:
+        if file is None:
+            raise BadRequestError("粘贴内容时必须填写 input 名称")
         derived = Path(filename).name
         candidate = derived[:-5] if derived.lower().endswith(".json") else derived
     input_name = validate_input_name(candidate)
 
     with tempfile.TemporaryDirectory(dir=str(_get_tmp_root())) as tmp_dir_str:
         tmp_path = Path(tmp_dir_str) / "source.json"
-        file.save(str(tmp_path))
+        if file is not None:
+            file.save(str(tmp_path))
+        else:
+            assert content is not None
+            tmp_path.write_bytes(content.encode("utf-8"))
         if not tmp_path.is_file() or tmp_path.stat().st_size == 0:
             raise BadRequestError("上传的 input.json 文件为空")
 

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { getInputContent } from '../api/inputs'
 import type { InputFile } from '../api/types'
-import { Card, PageHeader } from '../components/Card'
+import { Card } from '../components/Card'
 import { CodeBlock } from '../components/CodeBlock'
 import { ContentModal } from '../components/ContentModal'
 import { InputUploadForm } from '../components/forms/InputUploadForm'
@@ -26,17 +26,15 @@ export default function InputsPage() {
 
   return (
     <div className="page">
-      <PageHeader
-        title="input.json"
-        description="管理描述集群拓扑与算子列表的输入文件。"
+      <Card
+        title="上传或更新 input.json"
+        description="同名上传会覆盖更新，保留原创建时间。"
         actions={
           <button type="button" className="btn btn--ghost" onClick={downloadInputTemplate}>
             下载示例模板
           </button>
         }
-      />
-
-      <Card title="上传或更新 input.json" description="同名上传会覆盖更新，保留原创建时间。">
+      >
         <InputUploadForm onUploaded={handleUploaded} />
         {uploaded ? (
           <p className="text">

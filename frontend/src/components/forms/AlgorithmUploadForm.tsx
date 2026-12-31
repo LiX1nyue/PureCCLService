@@ -8,6 +8,7 @@ import { formatBytes, formatDuration } from '../../utils/format'
 import { MAX_UPLOAD_BYTES, validateName } from '../../utils/names'
 import { ErrorPanel } from '../ErrorPanel'
 import { Spinner } from '../Loading'
+import { FilePicker } from './FilePicker'
 
 interface AlgorithmUploadFormProps {
   onUploaded?: (result: AlgorithmUploadResult) => void | Promise<void>
@@ -31,6 +32,14 @@ export function AlgorithmUploadForm({ onUploaded, onStarted, onFailed }: Algorit
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     setFile(event.target.files?.[0] ?? null)
+  }
+
+  /** 粘贴模式下点击“改为上传文件”：先弹出文件选择，真正选中文件后才切回文件模式。 */
+  function handleSwitchFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const nextFile = event.target.files?.[0]
+    if (!nextFile) return
+    setFile(nextFile)
+    switchMode('file')
   }
 
   /** 校验失败：外部传入 onFailed 时交给外部展示，否则在表单内展示。 */
@@ -113,7 +122,7 @@ export function AlgorithmUploadForm({ onUploaded, onStarted, onFailed }: Algorit
 
   return (
     <form className="form" onSubmit={(event) => void handleSubmit(event)}>
-      <div className="form__grid">
+      <div className="form__grid form__grid--algorithm">
         <label className="field">
           <span className="field__label">算法名</span>
           <input
@@ -138,41 +147,32 @@ export function AlgorithmUploadForm({ onUploaded, onStarted, onFailed }: Algorit
           <span className="field__hint">同名同版本重复上传会覆盖旧版本</span>
         </label>
 
-        <div className="field field--wide">
-          <span className="field__label">提交方式</span>
-          <div className="btn-row">
-            <button
-              type="button"
-              className={mode === 'file' ? 'btn btn--primary' : 'btn btn--ghost'}
-              aria-pressed={mode === 'file'}
-              onClick={() => switchMode('file')}
-            >
-              上传文件
-            </button>
-            <button
-              type="button"
-              className={mode === 'code' ? 'btn btn--primary' : 'btn btn--ghost'}
-              aria-pressed={mode === 'code'}
-              onClick={() => switchMode('code')}
-            >
-              粘贴代码
-            </button>
-          </div>
-        </div>
-
         {mode === 'file' ? (
-          <label className="field field--wide">
+          <div className="field">
             <span className="field__label">C++ 源码（.cpp）</span>
-            <input key={fileKey} type="file" accept=".cpp" onChange={handleFileChange} />
+            <div className="btn-row">
+              <FilePicker key={fileKey} accept=".cpp" onChange={handleFileChange} label="选择 .cpp 文件" />
+              <button type="button" className="btn btn--ghost" onClick={() => switchMode('code')}>
+                粘贴代码
+              </button>
+            </div>
             <span className="field__hint">
               {file
                 ? `已选择：${file.name}（${formatBytes(file.size)}）`
                 : '单文件算法：继承 CCLBase，用 ExucuteDataTransfer 提交请求，末尾 PURECCL_REGISTER_ALGORITHM 注册'}
             </span>
-          </label>
+          </div>
         ) : (
-          <label className="field field--wide">
-            <span className="field__label">C++ 源码</span>
+          <div className="field field--wide">
+            <div className="field__head">
+              <span className="field__label">C++ 源码</span>
+              <FilePicker
+                accept=".cpp"
+                onChange={handleSwitchFileChange}
+                label="改为上传文件"
+                className="btn--ghost btn--sm"
+              />
+            </div>
             <textarea
               className="field__textarea"
               value={source}
@@ -184,7 +184,7 @@ export function AlgorithmUploadForm({ onUploaded, onStarted, onFailed }: Algorit
             <span className="field__hint">
               粘贴完整单文件算法源码，后端按 .cpp 文件同步编译；当前 {formatBytes(new Blob([source]).size)}
             </span>
-          </label>
+          </div>
         )}
       </div>
 
@@ -200,7 +200,7 @@ export function AlgorithmUploadForm({ onUploaded, onStarted, onFailed }: Algorit
       <div className="form__actions">
         <button type="submit" className="btn btn--primary" disabled={upload.pending}>
           {upload.pending ? <Spinner /> : null}
-          {upload.pending ? `编译中… 已用时 ${formatDuration(elapsed)}` : '上传并编译'}
+          {upload.pending ? `编译中… 已用时 ${formatDuration(elapsed)}` : '编译算法文件'}
         </button>
         {upload.pending ? (
           <span className="form__note">后端同步编译，最长可能需要 300 秒，请勿重复提交。</span>

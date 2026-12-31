@@ -7,6 +7,7 @@ import FlowsPage from './pages/FlowsPage'
 import GenerateFlowPage from './pages/GenerateFlowPage'
 import InputsPage from './pages/InputsPage'
 import NotFoundPage from './pages/NotFoundPage'
+import RepositoryPage from './pages/RepositoryPage'
 import WorkflowPage from './pages/workflow/WorkflowPage'
 
 export const router = createBrowserRouter([
@@ -22,9 +23,19 @@ export const router = createBrowserRouter([
       { path: 'workflow/:step', element: <WorkflowPage /> },
       { path: 'generate', element: <GenerateFlowPage /> },
       { path: 'check', element: <CheckFlowPage /> },
-      { path: 'algorithms', element: <AlgorithmsPage /> },
-      { path: 'inputs', element: <InputsPage /> },
-      { path: 'flows', element: <FlowsPage /> },
+      {
+        path: 'repository',
+        element: <RepositoryPage />,
+        children: [
+          { index: true, element: <Navigate to="/repository/algorithms" replace /> },
+          { path: 'algorithms', element: <AlgorithmsPage /> },
+          { path: 'inputs', element: <InputsPage /> },
+          { path: 'flows', element: <FlowsPage /> },
+        ],
+      },
+      { path: 'algorithms', element: <Navigate to="/repository/algorithms" replace /> },
+      { path: 'inputs', element: <Navigate to="/repository/inputs" replace /> },
+      { path: 'flows', element: <Navigate to="/repository/flows" replace /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

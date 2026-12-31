@@ -47,14 +47,8 @@ export function AppLayout() {
           <NavItem to="/check" match={(path) => path.startsWith('/check')}>
             检验算法流
           </NavItem>
-          <NavItem to="/algorithms" match={(path) => path.startsWith('/algorithms')}>
-            算法库
-          </NavItem>
-          <NavItem to="/inputs" match={(path) => path.startsWith('/inputs')}>
-            input.json
-          </NavItem>
-          <NavItem to="/flows" match={(path) => path.startsWith('/flows')}>
-            flowCSV
+          <NavItem to="/repository" match={(path) => path.startsWith('/repository')}>
+            文件仓库
           </NavItem>
         </nav>
 

@@ -38,7 +38,7 @@ export default function AlgorithmsPage() {
         }
       />
 
-      <Card title="上传或更新算法" description="相同 (name, version) 会覆盖逻辑版本；编译失败不覆盖旧版本。">
+      <Card title="上传或更新算法" description="支持上传 .cpp 文件或粘贴源码；相同 (name, version) 会覆盖逻辑版本，编译失败不覆盖旧版本。">
         <AlgorithmUploadForm onUploaded={handleUploaded} />
         {uploaded ? (
           <p className="text">

@@ -354,6 +354,7 @@ h3 {
 }
 
 .field__input,
+.field__textarea,
 .field input[type='file'] {
   font: inherit;
   padding: 7px 10px;
@@ -364,7 +365,17 @@ h3 {
   width: 100%;
 }
 
+.field__textarea {
+  min-height: 360px;
+  resize: vertical;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.55;
+  tab-size: 4;
+}
+
 .field__input:focus-visible,
+.field__textarea:focus-visible,
 .field input[type='file']:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 1px;

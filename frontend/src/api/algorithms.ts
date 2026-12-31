@@ -9,18 +9,26 @@ export function listAlgorithms(): Promise<AlgorithmSummary[]> {
 export interface UploadAlgorithmInput {
   name: string
   version: string
-  file: File
+  /** 上传 .cpp 文件，与 source 二选一。 */
+  file?: File
+  /** 直接提交完整 C++ 源码文本，与 file 二选一。 */
+  source?: string
 }
 
 export function uploadAlgorithm({
   name,
   version,
   file,
+  source,
 }: UploadAlgorithmInput): Promise<AlgorithmUploadResult> {
   const form = new FormData()
   form.append('name', name)
   form.append('version', version)
-  form.append('file', file)
+  if (file) {
+    form.append('file', file)
+  } else if (source !== undefined) {
+    form.append('source', source)
+  }
   return requestJson<AlgorithmUploadResult>('/api/algorithms', { method: 'POST', body: form })
 }
 

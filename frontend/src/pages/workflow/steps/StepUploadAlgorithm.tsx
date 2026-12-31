@@ -44,7 +44,7 @@ export function StepUploadAlgorithm() {
     <div className="step">
       <StepHeader stepId="upload-algorithm" />
 
-      <Card title="上传 C++ 算法源码" description="后端同步编译；编译失败不会覆盖已有版本。">
+      <Card title="上传 C++ 算法源码" description="支持上传 .cpp 文件或直接粘贴完整源码；后端同步编译，编译失败不会覆盖已有版本。">
         <AlgorithmUploadForm
           onUploaded={handleUploaded}
           onStarted={handleStarted}

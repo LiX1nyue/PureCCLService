@@ -30,21 +30,41 @@ def _get_tmp_root() -> Path:
 def upload_algorithm(
     name: str,
     version: str,
-    source_file: FileStorage,
+    source_file: FileStorage | None = None,
+    source_code: str | None = None,
 ) -> dict:
-    """接口 1：调用 algo_manager 编译入库，并保存后端逻辑版本映射。"""
+    """接口 1：调用 algo_manager 编译入库，并保存后端逻辑版本映射。
+
+    支持上传 `.cpp` 文件，或直接提交完整源码文本（二选一）。
+    """
     name = validate_algorithm_name(name)
     version = validate_version(version)
 
-    filename = source_file.filename or ""
-    if not filename.lower().endswith(".cpp"):
-        raise BadRequestError("仅支持上传 .cpp 源文件")
+    if source_file is None and source_code is None:
+        raise BadRequestError("缺少算法源码")
+    if source_file is not None and source_code is not None:
+        raise BadRequestError("file 与 source 只能提供一种")
+
+    if source_file is not None:
+        filename = source_file.filename or ""
+        if not filename.lower().endswith(".cpp"):
+            raise BadRequestError("仅支持上传 .cpp 源文件")
 
     with tempfile.TemporaryDirectory(dir=str(_get_tmp_root())) as tmp_dir_str:
         tmp_source = Path(tmp_dir_str) / "source.cpp"
-        source_file.save(str(tmp_source))
-        if not tmp_source.is_file() or tmp_source.stat().st_size == 0:
-            raise BadRequestError("上传的源码文件为空")
+        if source_file is not None:
+            source_file.save(str(tmp_source))
+            if not tmp_source.is_file() or tmp_source.stat().st_size == 0:
+                raise BadRequestError("上传的源码文件为空")
+        else:
+            assert source_code is not None
+            if not source_code.strip():
+                raise BadRequestError("粘贴的源码内容为空")
+            try:
+                data = source_code.encode("utf-8")
+            except UnicodeEncodeError as exc:
+                raise BadRequestError("源码必须是 UTF-8 文本") from exc
+            tmp_source.write_bytes(data)
 
         uploaded = upload_to_pureccl(name, tmp_source)
 

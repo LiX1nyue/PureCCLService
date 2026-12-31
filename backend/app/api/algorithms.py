@@ -29,15 +29,26 @@ def _request_json_object() -> dict:
 
 @bp.post("")
 def upload_algorithm_view():
-    """接口 1：上传或更新 C++ 算法。"""
+    """接口 1：上传或更新 C++ 算法，支持 multipart 文件或表单源码文本。"""
     name = request.form.get("name")
     version = request.form.get("version")
     source_file = request.files.get("file")
+    source_code = request.form.get("source")
 
-    if not name or not version or source_file is None:
-        raise BadRequest("缺少 name、version 或 file")
+    if not name or not version or (source_file is None and source_code is None):
+        raise BadRequest("缺少 name、version 或 file/source")
 
-    return ok(upload_algorithm(name, version, source_file))
+    if source_file is None and not source_code.strip():
+        raise BadRequest("粘贴的源码内容为空")
+
+    return ok(
+        upload_algorithm(
+            name,
+            version,
+            source_file=source_file,
+            source_code=source_code,
+        )
+    )
 
 
 @bp.post("/<name>/versions/<version>/run")

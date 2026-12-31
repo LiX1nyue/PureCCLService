@@ -17,12 +17,14 @@ interface AlgorithmUploadFormProps {
   onFailed?: (error: unknown) => void
 }
 
-/** 步骤 1 表单：算法名 + 版本号 + .cpp 文件，后端同步编译。 */
+/** 步骤 1 表单：算法名 + 版本号 + .cpp 文件或粘贴的源码文本，后端同步编译。 */
 export function AlgorithmUploadForm({ onUploaded, onStarted, onFailed }: AlgorithmUploadFormProps) {
   const [name, setName] = useState('')
   const [version, setVersion] = useState('v1')
+  const [mode, setMode] = useState<'file' | 'code'>('file')
   const [file, setFile] = useState<File | null>(null)
   const [fileKey, setFileKey] = useState(0)
+  const [source, setSource] = useState('')
   const [localError, setLocalError] = useState<string | null>(null)
   const upload = useAsyncAction(uploadAlgorithm)
   const elapsed = useElapsed(upload.pending)
@@ -65,25 +67,48 @@ export function AlgorithmUploadForm({ onUploaded, onStarted, onFailed }: Algorit
       fail(versionError)
       return
     }
-    if (!file) {
-      fail('请选择 .cpp 源码文件')
-      return
-    }
-    if (!file.name.toLowerCase().endsWith('.cpp')) {
-      fail('仅支持上传 .cpp 文件')
-      return
-    }
-    if (file.size > MAX_UPLOAD_BYTES) {
-      fail(`文件大小 ${formatBytes(file.size)} 超过上限 ${formatBytes(MAX_UPLOAD_BYTES)}`)
+    if (mode === 'file') {
+      if (!file) {
+        fail('请选择 .cpp 源码文件')
+        return
+      }
+      if (!file.name.toLowerCase().endsWith('.cpp')) {
+        fail('仅支持上传 .cpp 文件')
+        return
+      }
+      if (file.size > MAX_UPLOAD_BYTES) {
+        fail(`文件大小 ${formatBytes(file.size)} 超过上限 ${formatBytes(MAX_UPLOAD_BYTES)}`)
+        return
+      }
+
+      const result = await upload.run({ name: trimmedName, version: trimmedVersion, file })
+      if (result) {
+        setFile(null)
+        setFileKey((key) => key + 1)
+        await onUploaded?.(result)
+      }
       return
     }
 
-    const result = await upload.run({ name: trimmedName, version: trimmedVersion, file })
+    if (!source.trim()) {
+      fail('请粘贴完整的 C++ 源码')
+      return
+    }
+    if (new Blob([source]).size > MAX_UPLOAD_BYTES) {
+      fail(`源码大小超过上限 ${formatBytes(MAX_UPLOAD_BYTES)}`)
+      return
+    }
+
+    const result = await upload.run({ name: trimmedName, version: trimmedVersion, source })
     if (result) {
-      setFile(null)
-      setFileKey((key) => key + 1)
+      setSource('')
       await onUploaded?.(result)
     }
+  }
+
+  function switchMode(next: 'file' | 'code') {
+    setMode(next)
+    setLocalError(null)
   }
 
   return (
@@ -113,15 +138,54 @@ export function AlgorithmUploadForm({ onUploaded, onStarted, onFailed }: Algorit
           <span className="field__hint">同名同版本重复上传会覆盖旧版本</span>
         </label>
 
-        <label className="field field--wide">
-          <span className="field__label">C++ 源码（.cpp）</span>
-          <input key={fileKey} type="file" accept=".cpp" onChange={handleFileChange} />
-          <span className="field__hint">
-            {file
-              ? `已选择：${file.name}（${formatBytes(file.size)}）`
-              : '单文件算法：继承 CCLBase，用 ExucuteDataTransfer 提交请求，末尾 PURECCL_REGISTER_ALGORITHM 注册'}
-          </span>
-        </label>
+        <div className="field field--wide">
+          <span className="field__label">提交方式</span>
+          <div className="btn-row">
+            <button
+              type="button"
+              className={mode === 'file' ? 'btn btn--primary' : 'btn btn--ghost'}
+              aria-pressed={mode === 'file'}
+              onClick={() => switchMode('file')}
+            >
+              上传文件
+            </button>
+            <button
+              type="button"
+              className={mode === 'code' ? 'btn btn--primary' : 'btn btn--ghost'}
+              aria-pressed={mode === 'code'}
+              onClick={() => switchMode('code')}
+            >
+              粘贴代码
+            </button>
+          </div>
+        </div>
+
+        {mode === 'file' ? (
+          <label className="field field--wide">
+            <span className="field__label">C++ 源码（.cpp）</span>
+            <input key={fileKey} type="file" accept=".cpp" onChange={handleFileChange} />
+            <span className="field__hint">
+              {file
+                ? `已选择：${file.name}（${formatBytes(file.size)}）`
+                : '单文件算法：继承 CCLBase，用 ExucuteDataTransfer 提交请求，末尾 PURECCL_REGISTER_ALGORITHM 注册'}
+            </span>
+          </label>
+        ) : (
+          <label className="field field--wide">
+            <span className="field__label">C++ 源码</span>
+            <textarea
+              className="field__textarea"
+              value={source}
+              onChange={(event) => setSource(event.target.value)}
+              placeholder="在此粘贴完整的 .cpp 算法源码…"
+              spellCheck={false}
+              autoComplete="off"
+            />
+            <span className="field__hint">
+              粘贴完整单文件算法源码，后端按 .cpp 文件同步编译；当前 {formatBytes(new Blob([source]).size)}
+            </span>
+          </label>
+        )}
       </div>
 
       {!onFailed && localError ? (

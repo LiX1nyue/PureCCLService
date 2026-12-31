@@ -27,14 +27,26 @@ def check_flow_view(flow_name: str):
     """接口 7：调用 CCLFlowsChecker 检查指定流文件。
 
     可选查询参数 `no_mem_conflict=1` 会跳过 checker 的并发内存冲突检查，
-    用于大流文件快速校验（其余检查阶段保持不变）。
+    用于大流文件快速校验（其余检查阶段保持不变）；`enable_buffer=1` 会开启
+    checker 的逻辑缓冲区模式（缓冲区大小默认等于各 op 的 data_size）。
     """
     no_mem_conflict = request.args.get("no_mem_conflict", "").strip().lower() in {
         "1",
         "true",
         "yes",
     }
-    return ok(check_flow(flow_name, no_mem_conflict=no_mem_conflict))
+    enable_buffer = request.args.get("enable_buffer", "").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+    }
+    return ok(
+        check_flow(
+            flow_name,
+            no_mem_conflict=no_mem_conflict,
+            enable_buffer=enable_buffer,
+        )
+    )
 
 
 @bp.get("/<flow_name>/download")

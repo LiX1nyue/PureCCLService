@@ -387,6 +387,12 @@ h3 {
   color: var(--text-muted);
 }
 
+.checkbox-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+
 .checkbox {
   display: inline-flex;
   align-items: center;

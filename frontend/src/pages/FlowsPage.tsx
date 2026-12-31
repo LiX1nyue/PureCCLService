@@ -23,11 +23,12 @@ export default function FlowsPage() {
   const [selected, setSelected] = useState<string | null>(null)
   const [checkingName, setCheckingName] = useState<string | null>(null)
   const [skipMemConflict, setSkipMemConflict] = useState(false)
+  const [enableBuffer, setEnableBuffer] = useState(false)
 
   async function handleCheck(name: string) {
     setSelected(name)
     setCheckingName(name)
-    const result = await check.run(name, { skipMemConflict })
+    const result = await check.run(name, { skipMemConflict, enableBuffer })
     setCheckingName(null)
     if (result) setChecks((previous) => ({ ...previous, [result.flow_file]: result }))
   }
@@ -53,7 +54,9 @@ export default function FlowsPage() {
       <Card title={`流文件列表（${flows.length}）`} description="检查未通过时后端仍返回 HTTP 200，以结果徽标为准。">
         <CheckOptionsToggle
           skipMemConflict={skipMemConflict}
+          enableBuffer={enableBuffer}
           onChange={setSkipMemConflict}
+          onEnableBufferChange={setEnableBuffer}
           disabled={check.pending}
         />
         <CheckingStatus active={check.pending} />

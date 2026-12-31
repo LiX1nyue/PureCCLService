@@ -27,6 +27,7 @@ export default function CheckFlowPage() {
   const [checks, setChecks] = useState<Record<string, CheckResult>>({})
   const [checkingName, setCheckingName] = useState<string | null>(null)
   const [skipMemConflict, setSkipMemConflict] = useState(false)
+  const [enableBuffer, setEnableBuffer] = useState(false)
 
   // 默认选中：URL 参数 ?flow= 优先，其次保留当前选择，否则回退到第一个已有算法流
   useEffect(() => {
@@ -42,7 +43,7 @@ export default function CheckFlowPage() {
     if (!name) return
     setSelected(name)
     setCheckingName(name)
-    const result = await check.run(name, { skipMemConflict })
+    const result = await check.run(name, { skipMemConflict, enableBuffer })
     setCheckingName(null)
     if (result) setChecks((previous) => ({ ...previous, [result.flow_file]: result }))
   }
@@ -82,7 +83,9 @@ export default function CheckFlowPage() {
 
         <CheckOptionsToggle
           skipMemConflict={skipMemConflict}
+          enableBuffer={enableBuffer}
           onChange={setSkipMemConflict}
+          onEnableBufferChange={setEnableBuffer}
           disabled={check.pending}
         />
 

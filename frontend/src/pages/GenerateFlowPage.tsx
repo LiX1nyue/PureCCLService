@@ -32,12 +32,14 @@ export default function GenerateFlowPage() {
   const [algorithmKey, setAlgorithmKey] = useState('')
   const [inputName, setInputName] = useState('')
   const [outputName, setOutputName] = useState('')
+  const [runEnableBuffer, setRunEnableBuffer] = useState(false)
   const [localError, setLocalError] = useState<string | null>(null)
   const [lastRun, setLastRun] = useState<RunResult | null>(null)
   const [checks, setChecks] = useState<Record<string, CheckResult>>({})
   const [checkingName, setCheckingName] = useState<string | null>(null)
   const [selectedCheck, setSelectedCheck] = useState<string | null>(null)
   const [skipMemConflict, setSkipMemConflict] = useState(false)
+  const [enableBuffer, setEnableBuffer] = useState(false)
 
   const run = useAsyncAction(runAlgorithm)
   const check = useAsyncAction(checkFlow)
@@ -81,6 +83,7 @@ export default function GenerateFlowPage() {
 
     const payload: RunRequest = { input_name: inputName }
     if (trimmedOutput) payload.output_name = trimmedOutput
+    if (runEnableBuffer) payload.enable_buffer = true
 
     const result = await run.run(target.name, target.version, payload)
     if (result) {
@@ -93,7 +96,7 @@ export default function GenerateFlowPage() {
   async function handleCheck(name: string) {
     setSelectedCheck(name)
     setCheckingName(name)
-    const result = await check.run(name, { skipMemConflict })
+    const result = await check.run(name, { skipMemConflict, enableBuffer })
     setCheckingName(null)
     if (result) setChecks((previous) => ({ ...previous, [result.flow_file]: result }))
   }
@@ -169,6 +172,21 @@ export default function GenerateFlowPage() {
             </label>
           </div>
 
+          <div className="checkbox-row">
+            <label
+              className="checkbox"
+              title="调用 algo_manager run 时开启 --enable-buffer（缓冲区大小等于各 op 的 data_size）"
+            >
+              <input
+                type="checkbox"
+                checked={runEnableBuffer}
+                onChange={(event) => setRunEnableBuffer(event.target.checked)}
+                disabled={run.pending}
+              />
+              <span>带缓冲区运行（缓冲区大小为 data_size）</span>
+            </label>
+          </div>
+
           {localError ? (
             <div className="alert alert--error" role="alert">
               <div className="alert__head">
@@ -241,7 +259,9 @@ export default function GenerateFlowPage() {
       >
         <CheckOptionsToggle
           skipMemConflict={skipMemConflict}
+          enableBuffer={enableBuffer}
           onChange={setSkipMemConflict}
+          onEnableBufferChange={setEnableBuffer}
           disabled={check.pending}
         />
         <CheckingStatus active={check.pending} />

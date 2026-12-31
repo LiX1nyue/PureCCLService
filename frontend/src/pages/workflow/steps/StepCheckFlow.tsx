@@ -23,13 +23,17 @@ export function StepCheckFlow() {
   const check = useAsyncAction(checkFlow)
   const [checkingName, setCheckingName] = useState<string | null>(null)
   const [skipMemConflict, setSkipMemConflict] = useState(false)
+  const [enableBuffer, setEnableBuffer] = useState(false)
 
   const current = flowName ? checks[flowName] : undefined
 
   async function handleCheck(name: string) {
     setFlowName(name)
     setCheckingName(name)
-    const result: CheckResult | undefined = await check.run(name, { skipMemConflict })
+    const result: CheckResult | undefined = await check.run(name, {
+      skipMemConflict,
+      enableBuffer,
+    })
     setCheckingName(null)
     if (result) recordCheck(result)
   }
@@ -64,7 +68,9 @@ export function StepCheckFlow() {
 
         <CheckOptionsToggle
           skipMemConflict={skipMemConflict}
+          enableBuffer={enableBuffer}
           onChange={setSkipMemConflict}
+          onEnableBufferChange={setEnableBuffer}
           disabled={check.pending}
         />
 

@@ -134,8 +134,12 @@ def run_algorithm(
     params: dict | None = None,
     input_name: str | None = None,
     output_name: str | None,
+    enable_buffer: bool = False,
 ) -> dict:
-    """接口 2：通过 algo_manager 运行算法，并发布本次运行的多 op 输出目录。"""
+    """接口 2：通过 algo_manager 运行算法，并发布本次运行的多 op 输出目录。
+
+    `enable_buffer=True` 时追加 `--enable-buffer`，不指定缓冲区大小（默认各 op 的 data_size）。
+    """
     name = validate_algorithm_name(name)
     version = validate_version(version)
     if output_name is not None:
@@ -206,6 +210,8 @@ def run_algorithm(
             "-w",
             str(workspace),
         ]
+        if enable_buffer:
+            command.append("--enable-buffer")
         try:
             result = run_command(command, timeout=timeout, env=run_env)
         except OSError as exc:

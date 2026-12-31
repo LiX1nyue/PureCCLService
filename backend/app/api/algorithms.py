@@ -62,12 +62,17 @@ def run_algorithm_view(name: str, version: str):
     if output_name is not None and not isinstance(output_name, str):
         raise BadRequest("output_name 必须是字符串")
 
+    enable_buffer = payload.get("enable_buffer", False)
+    if not isinstance(enable_buffer, bool):
+        raise BadRequest("enable_buffer 必须是布尔值")
+
     result = run_algorithm(
         name=name,
         version=version,
         params=params,
         input_name=input_name,
         output_name=output_name,
+        enable_buffer=enable_buffer,
     )
     return ok(result)
 

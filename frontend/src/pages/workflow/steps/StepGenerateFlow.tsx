@@ -38,6 +38,7 @@ export function StepGenerateFlow() {
   const viewer = useTextViewer()
 
   const [localError, setLocalError] = useState<string | null>(null)
+  const [enableBuffer, setEnableBuffer] = useState(false)
   const [result, setResult] = useState<RunResult | null>(null)
   const run = useAsyncAction(runAlgorithm)
   const elapsed = useElapsed(run.pending)
@@ -68,6 +69,7 @@ export function StepGenerateFlow() {
 
     const payload: RunRequest = { input_name: inputName }
     if (trimmedOutput) payload.output_name = trimmedOutput
+    if (enableBuffer) payload.enable_buffer = true
 
     const runResult = await run.run(target.name, target.version, payload)
     if (runResult) {
@@ -134,6 +136,21 @@ export function StepGenerateFlow() {
                 autoComplete="off"
               />
               <span className="field__hint">指定名称时若已存在会返回 409 冲突</span>
+            </label>
+          </div>
+
+          <div className="checkbox-row">
+            <label
+              className="checkbox"
+              title="调用 algo_manager run 时开启 --enable-buffer（缓冲区大小等于各 op 的 data_size）"
+            >
+              <input
+                type="checkbox"
+                checked={enableBuffer}
+                onChange={(event) => setEnableBuffer(event.target.checked)}
+                disabled={run.pending}
+              />
+              <span>带缓冲区运行（缓冲区大小为 data_size）</span>
             </label>
           </div>
 

@@ -32,6 +32,8 @@ export interface FlowRecord {
 export interface RunRequest {
   input_name: string
   output_name?: string
+  /** 开启 PureCCL 逻辑缓冲区（缓冲区大小默认等于各 op 的 data_size） */
+  enable_buffer?: boolean
 }
 
 export interface RunResult {

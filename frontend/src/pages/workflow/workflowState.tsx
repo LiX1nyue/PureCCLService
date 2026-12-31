@@ -4,11 +4,10 @@ import { useSearchParams } from 'react-router'
 import type { AlgorithmSummary, CheckResult, FlowRecord, InputFile, RunResult } from '../../api/types'
 import { useServiceData } from '../../context/ServiceDataContext'
 import { toAlgorithmOptions } from '../../utils/algorithms'
-import { algorithmKeyOf } from '../../utils/names'
 import type { StepId } from './steps'
 
 interface WorkflowValue {
-  algorithmKey: string
+  algorithmName: string
   inputName: string
   outputName: string
   flowName: string
@@ -21,12 +20,12 @@ interface WorkflowValue {
   sessionAlgorithms: AlgorithmSummary[]
   sessionInputs: InputFile[]
   sessionFlows: FlowRecord[]
-  setAlgorithmKey: (value: string) => void
+  setAlgorithmName: (value: string) => void
   setInputName: (value: string) => void
   setOutputName: (value: string) => void
   setFlowName: (value: string) => void
   markStepDone: (step: StepId) => void
-  recordAlgorithmUpload: (name: string, version: string) => void
+  recordAlgorithmUpload: (name: string) => void
   recordInputUpload: (name: string) => void
   recordRun: (result: RunResult) => void
   recordCheck: (result: CheckResult) => void
@@ -50,7 +49,7 @@ export function WorkflowProvider({ children }: { children: ReactNode }) {
   const { algorithms, inputs, flows, loading } = useServiceData()
   const [searchParams] = useSearchParams()
 
-  const [algorithmKey, setAlgorithmKey] = useState('')
+  const [algorithmName, setAlgorithmName] = useState('')
   const [inputName, setInputName] = useState('')
   const [outputName, setOutputName] = useState('')
   const [flowName, setFlowName] = useState('')
@@ -58,15 +57,14 @@ export function WorkflowProvider({ children }: { children: ReactNode }) {
   const [downloaded, setDownloaded] = useState<string[]>([])
   const [runs, setRuns] = useState<RunResult[]>([])
   const [completion, setCompletion] = useState<Record<StepId, boolean>>(EMPTY_PROGRESS)
-  const [sessionAlgorithmKeys, setSessionAlgorithmKeys] = useState<string[]>([])
+  const [sessionAlgorithmNames, setSessionAlgorithmNames] = useState<string[]>([])
   const [sessionInputNames, setSessionInputNames] = useState<string[]>([])
   const [sessionFlowNames, setSessionFlowNames] = useState<string[]>([])
 
-  // 从资源页跳转过来时可带参数：?algorithm=&version= / ?input= / ?flow=
+  // 从资源页跳转过来时可带参数：?algorithm= / ?input= / ?flow=
   useEffect(() => {
     const algorithm = searchParams.get('algorithm')
-    const version = searchParams.get('version')
-    if (algorithm && version) setAlgorithmKey(algorithmKeyOf(algorithm, version))
+    if (algorithm) setAlgorithmName(algorithm)
     const input = searchParams.get('input')
     if (input) setInputName(input)
     const flow = searchParams.get('flow')
@@ -78,8 +76,8 @@ export function WorkflowProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (loading) return
     const options = toAlgorithmOptions(algorithms)
-    setAlgorithmKey((current) =>
-      options.some((option) => option.key === current) ? current : (options[0]?.key ?? ''),
+    setAlgorithmName((current) =>
+      options.some((option) => option.name === current) ? current : (options[0]?.name ?? ''),
     )
   }, [loading, algorithms])
 
@@ -98,16 +96,8 @@ export function WorkflowProvider({ children }: { children: ReactNode }) {
   }, [loading, flows])
 
   const sessionAlgorithms = useMemo<AlgorithmSummary[]>(
-    () =>
-      algorithms
-        .map((algorithm) => ({
-          ...algorithm,
-          versions: algorithm.versions.filter((version) =>
-            sessionAlgorithmKeys.includes(algorithmKeyOf(algorithm.name, version)),
-          ),
-        }))
-        .filter((algorithm) => algorithm.versions.length > 0),
-    [algorithms, sessionAlgorithmKeys],
+    () => algorithms.filter((algorithm) => sessionAlgorithmNames.includes(algorithm.name)),
+    [algorithms, sessionAlgorithmNames],
   )
 
   const sessionInputs = useMemo<InputFile[]>(
@@ -125,10 +115,9 @@ export function WorkflowProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const recordAlgorithmUpload = useCallback(
-    (name: string, version: string) => {
-      const key = algorithmKeyOf(name, version)
-      setSessionAlgorithmKeys((previous) => (previous.includes(key) ? previous : [key, ...previous]))
-      setAlgorithmKey(key)
+    (name: string) => {
+      setSessionAlgorithmNames((previous) => (previous.includes(name) ? previous : [name, ...previous]))
+      setAlgorithmName(name)
       markStepDone('upload-algorithm')
     },
     [markStepDone],
@@ -177,18 +166,18 @@ export function WorkflowProvider({ children }: { children: ReactNode }) {
     setDownloaded([])
     setRuns([])
     setOutputName('')
-    setSessionAlgorithmKeys([])
+    setSessionAlgorithmNames([])
     setSessionInputNames([])
     setSessionFlowNames([])
     const options = toAlgorithmOptions(algorithms)
-    setAlgorithmKey(options[0]?.key ?? '')
+    setAlgorithmName(options[0]?.name ?? '')
     setInputName(inputs[0]?.name ?? '')
     setFlowName(flows[0]?.name ?? '')
   }, [algorithms, inputs, flows])
 
   const value = useMemo<WorkflowValue>(
     () => ({
-      algorithmKey,
+      algorithmName,
       inputName,
       outputName,
       flowName,
@@ -199,7 +188,7 @@ export function WorkflowProvider({ children }: { children: ReactNode }) {
       sessionAlgorithms,
       sessionInputs,
       sessionFlows,
-      setAlgorithmKey,
+      setAlgorithmName,
       setInputName,
       setOutputName,
       setFlowName,
@@ -212,7 +201,7 @@ export function WorkflowProvider({ children }: { children: ReactNode }) {
       resetWorkflow,
     }),
     [
-      algorithmKey,
+      algorithmName,
       inputName,
       outputName,
       flowName,

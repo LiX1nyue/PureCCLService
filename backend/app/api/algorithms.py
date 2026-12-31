@@ -29,14 +29,13 @@ def _request_json_object() -> dict:
 
 @bp.post("")
 def upload_algorithm_view():
-    """接口 1：上传或更新 C++ 算法，支持 multipart 文件或表单源码文本。"""
+    """接口 1：上传 C++ 算法，支持 multipart 文件或表单源码文本。"""
     name = request.form.get("name")
-    version = request.form.get("version")
     source_file = request.files.get("file")
     source_code = request.form.get("source")
 
-    if not name or not version or (source_file is None and source_code is None):
-        raise BadRequest("缺少 name、version 或 file/source")
+    if not name or (source_file is None and source_code is None):
+        raise BadRequest("缺少 name 或 file/source")
 
     if source_file is None and not source_code.strip():
         raise BadRequest("粘贴的源码内容为空")
@@ -44,15 +43,14 @@ def upload_algorithm_view():
     return ok(
         upload_algorithm(
             name,
-            version,
             source_file=source_file,
             source_code=source_code,
         )
     )
 
 
-@bp.post("/<name>/versions/<version>/run")
-def run_algorithm_view(name: str, version: str):
+@bp.post("/<name>/run")
+def run_algorithm_view(name: str):
     """接口 2：运行指定算法并生成流文件。"""
     payload = _request_json_object()
 
@@ -79,7 +77,6 @@ def run_algorithm_view(name: str, version: str):
 
     result = run_algorithm(
         name=name,
-        version=version,
         params=params,
         input_name=input_name,
         output_name=output_name,
@@ -90,21 +87,21 @@ def run_algorithm_view(name: str, version: str):
 
 @bp.get("")
 def list_algorithms_view():
-    """接口 5：查询所有已上传的算法及版本。"""
+    """接口 5：查询所有已上传的算法。"""
     return ok(list_algorithms())
 
 
-@bp.get("/<name>/versions/<version>/source")
-def get_algorithm_source_view(name: str, version: str):
-    """接口 6：按算法名和版本获取完整源代码。"""
-    source = get_algorithm_source(name, version)
+@bp.get("/<name>/source")
+def get_algorithm_source_view(name: str):
+    """接口 6：按算法名获取完整源代码。"""
+    source = get_algorithm_source(name)
     return Response(source, content_type="text/plain; charset=utf-8")
 
 
-@bp.get("/<name>/versions/<version>/source/download")
-def download_algorithm_source_view(name: str, version: str):
-    """下载指定算法版本的源码文件。"""
-    filename, data = download_algorithm_source(name, version)
+@bp.get("/<name>/source/download")
+def download_algorithm_source_view(name: str):
+    """下载指定算法的源码文件。"""
+    filename, data = download_algorithm_source(name)
     return Response(
         data,
         content_type="text/plain; charset=utf-8",

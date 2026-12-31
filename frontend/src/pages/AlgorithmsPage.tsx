@@ -26,7 +26,7 @@ export default function AlgorithmsPage() {
     <div className="page">
       <Card
         title="上传或更新算法"
-        description="支持上传 .cpp 文件或粘贴源码；相同 (name, version) 会覆盖逻辑版本，编译失败不覆盖旧版本。"
+        description="支持上传 .cpp 文件或粘贴源码；上传后由 PureCCL 自动生成唯一算法名，一个名称对应一个算法。"
         actions={
           <button
             type="button"
@@ -40,8 +40,7 @@ export default function AlgorithmsPage() {
         <AlgorithmUploadForm onUploaded={handleUploaded} />
         {uploaded ? (
           <p className="text">
-            最近上传：<code>{uploaded.name}</code> / <code>{uploaded.version}</code>（
-            {formatDateTime(uploaded.updated_at)}）
+            最近上传：<code>{uploaded.name}</code>（{formatDateTime(uploaded.updated_at)}）
           </p>
         ) : null}
       </Card>
@@ -49,13 +48,11 @@ export default function AlgorithmsPage() {
       <Card title={`算法列表（${algorithms.length}）`}>
         <AlgorithmTable
           algorithms={algorithms}
-          onViewSource={(name, version) => {
-            void viewer.open(`算法源码：${name} / ${version}`, () => getAlgorithmSource(name, version))
+          onViewSource={(name) => {
+            void viewer.open(`算法源码：${name}`, () => getAlgorithmSource(name))
           }}
-          onUse={(name, version) =>
-            navigate(
-              `/workflow/generate-flow?algorithm=${encodeURIComponent(name)}&version=${encodeURIComponent(version)}`,
-            )
+          onUse={(name) =>
+            navigate(`/workflow/generate-flow?algorithm=${encodeURIComponent(name)}`)
           }
         />
       </Card>

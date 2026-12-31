@@ -15,16 +15,16 @@ import { useElapsed } from '../../../hooks/useElapsed'
 import { useTextViewer } from '../../../hooks/useTextViewer'
 import { toAlgorithmOptions } from '../../../utils/algorithms'
 import { formatDateTime, formatDuration } from '../../../utils/format'
-import { parseAlgorithmKey, validateName } from '../../../utils/names'
+import { validateName } from '../../../utils/names'
 import { StepHeader, StepNav } from '../StepNav'
 import { useWorkflow } from '../workflowState'
 
-/** 步骤 3：选定算法版本 + input.json，生成 flowCSV。 */
+/** 步骤 3：选定算法 + input.json，生成 flowCSV。 */
 export function StepGenerateFlow() {
   const { algorithms, inputs, refresh } = useServiceData()
   const {
-    algorithmKey,
-    setAlgorithmKey,
+    algorithmName,
+    setAlgorithmName,
     inputName,
     setInputName,
     outputName,
@@ -49,9 +49,8 @@ export function StepGenerateFlow() {
     event.preventDefault()
     setLocalError(null)
 
-    const target = parseAlgorithmKey(algorithmKey)
-    if (!target) {
-      setLocalError('请先选择算法版本')
+    if (!algorithmName) {
+      setLocalError('请先选择算法')
       return
     }
     if (!inputName) {
@@ -71,7 +70,7 @@ export function StepGenerateFlow() {
     if (trimmedOutput) payload.output_name = trimmedOutput
     if (enableBuffer) payload.enable_buffer = true
 
-    const runResult = await run.run(target.name, target.version, payload)
+    const runResult = await run.run(algorithmName, payload)
     if (runResult) {
       setResult(runResult)
       recordRun(runResult)
@@ -91,21 +90,21 @@ export function StepGenerateFlow() {
         <form className="form" onSubmit={(event) => void handleSubmit(event)}>
           <div className="form__grid">
             <label className="field">
-              <span className="field__label">算法版本</span>
+              <span className="field__label">算法</span>
               <select
                 className="field__input"
-                value={algorithmKey}
-                onChange={(event) => setAlgorithmKey(event.target.value)}
+                value={algorithmName}
+                onChange={(event) => setAlgorithmName(event.target.value)}
                 disabled={options.length === 0}
               >
                 {options.length === 0 ? <option value="">暂无算法，请先完成步骤 1</option> : null}
                 {options.map((option) => (
-                  <option key={option.key} value={option.key}>
+                  <option key={option.name} value={option.name}>
                     {option.label}
                   </option>
                 ))}
               </select>
-              <span className="field__hint">来自已上传并编译成功的算法版本</span>
+              <span className="field__hint">来自已上传并编译成功的算法</span>
             </label>
 
             <label className="field">
@@ -132,7 +131,7 @@ export function StepGenerateFlow() {
                 className="field__input"
                 value={outputName}
                 onChange={(event) => setOutputName(event.target.value)}
-                placeholder="不填由后端生成唯一名称，如 allreduce_v1_20261229_101500_a1b2c3d4.flow"
+                placeholder="不填由后端生成唯一名称"
                 autoComplete="off"
               />
               <span className="field__hint">指定名称时若已存在会返回 409 冲突</span>
@@ -190,7 +189,7 @@ export function StepGenerateFlow() {
       {result ? (
         <Card title="生成成功">
           <p className="text">
-            流文件 <code>{result.flow_file}</code> 已生成（{result.algorithm} / {result.version}，input：
+            流文件 <code>{result.flow_file}</code> 已生成（{result.algorithm}，input：
             {result.input_name ?? '-'}，{formatDateTime(result.created_at)}）。
           </p>
           <div className="btn-row">

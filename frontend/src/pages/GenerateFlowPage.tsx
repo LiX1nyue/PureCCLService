@@ -18,18 +18,18 @@ import { useElapsed } from '../hooks/useElapsed'
 import { useTextViewer } from '../hooks/useTextViewer'
 import { toAlgorithmOptions } from '../utils/algorithms'
 import { formatDateTime, formatDuration } from '../utils/format'
-import { parseAlgorithmKey, validateName } from '../utils/names'
+import { validateName } from '../utils/names'
 
 /**
- * 生成流矩阵页：选择已上传的算法版本与 input.json 运行，生成并管理 flowCSV。
- * 上传算法 / input.json 请前往“算法库”“input.json”页面或主线流程。
+ * 生成流矩阵页：选择已上传的算法与 input.json 运行，生成并管理 flowCSV。
+ * 上传算法 / input.json 请前往“文件仓库”页面或主线流程。
  */
 export default function GenerateFlowPage() {
   const { algorithms, inputs, flows, refresh } = useServiceData()
   const navigate = useNavigate()
   const viewer = useTextViewer()
 
-  const [algorithmKey, setAlgorithmKey] = useState('')
+  const [algorithmName, setAlgorithmName] = useState('')
   const [inputName, setInputName] = useState('')
   const [outputName, setOutputName] = useState('')
   const [runEnableBuffer, setRunEnableBuffer] = useState(false)
@@ -48,10 +48,10 @@ export default function GenerateFlowPage() {
   const options = useMemo(() => toAlgorithmOptions(algorithms), [algorithms])
 
   useEffect(() => {
-    if (!options.some((option) => option.key === algorithmKey)) {
-      setAlgorithmKey(options[0]?.key ?? '')
+    if (!options.some((option) => option.name === algorithmName)) {
+      setAlgorithmName(options[0]?.name ?? '')
     }
-  }, [options, algorithmKey])
+  }, [options, algorithmName])
 
   useEffect(() => {
     if (!inputs.some((input) => input.name === inputName)) {
@@ -63,9 +63,8 @@ export default function GenerateFlowPage() {
     event.preventDefault()
     setLocalError(null)
 
-    const target = parseAlgorithmKey(algorithmKey)
-    if (!target) {
-      setLocalError('请先选择算法版本（如暂无算法，请先在“算法库”上传）')
+    if (!algorithmName) {
+      setLocalError('请先选择算法（如暂无算法，请先在“文件仓库”上传）')
       return
     }
     if (!inputName) {
@@ -85,7 +84,7 @@ export default function GenerateFlowPage() {
     if (trimmedOutput) payload.output_name = trimmedOutput
     if (runEnableBuffer) payload.enable_buffer = true
 
-    const result = await run.run(target.name, target.version, payload)
+    const result = await run.run(algorithmName, payload)
     if (result) {
       setLastRun(result)
       setOutputName('')
@@ -107,7 +106,7 @@ export default function GenerateFlowPage() {
     <div className="page">
       <PageHeader
         title="生成流矩阵"
-        description="选择已上传的算法版本与 input.json 运行，生成 flowCSV 流矩阵，并可查看、检查或下载。"
+        description="选择已上传的算法与 input.json 运行，生成 flowCSV 流矩阵，并可查看、检查或下载。"
         actions={
           <button
             type="button"
@@ -126,16 +125,16 @@ export default function GenerateFlowPage() {
         <form className="form" onSubmit={(event) => void handleRun(event)}>
           <div className="form__grid">
             <label className="field">
-              <span className="field__label">算法版本</span>
+              <span className="field__label">算法</span>
               <select
                 className="field__input"
-                value={algorithmKey}
-                onChange={(event) => setAlgorithmKey(event.target.value)}
+                value={algorithmName}
+                onChange={(event) => setAlgorithmName(event.target.value)}
                 disabled={options.length === 0}
               >
-                {options.length === 0 ? <option value="">暂无算法，请先在“算法库”上传</option> : null}
+                {options.length === 0 ? <option value="">暂无算法，请先在“文件仓库”上传</option> : null}
                 {options.map((option) => (
-                  <option key={option.key} value={option.key}>
+                  <option key={option.name} value={option.name}>
                     {option.label}
                   </option>
                 ))}
@@ -226,7 +225,7 @@ export default function GenerateFlowPage() {
               <span className="alert__title">生成成功</span>
             </div>
             <p className="text">
-              流文件 <code>{lastRun.flow_file}</code>（{lastRun.algorithm} / {lastRun.version}，input：
+              流文件 <code>{lastRun.flow_file}</code>（{lastRun.algorithm}，input：
               {lastRun.input_name ?? '-'}，{formatDateTime(lastRun.created_at)}）。
             </p>
             <div className="btn-row">

@@ -26,7 +26,6 @@ from ..utils.validators import (
     validate_algorithm_name,
     validate_flow_name,
     validate_pureccl_input,
-    validate_version,
 )
 from .input_service import read_input_for_run
 
@@ -68,10 +67,12 @@ def _read_run_log(output_dir: Path) -> str:
         return ""
 
 
-def _make_flow_name(name: str, version: str) -> str:
+def _make_flow_name(name: str) -> str:
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     suffix = uuid.uuid4().hex[:8]
-    return f"{name}_{version}_{stamp}_{suffix}.flow"
+    tail = f"_{stamp}_{suffix}.flow"
+    # 流文件名同样受 128 字符限制
+    return f"{name[:128 - len(tail)]}{tail}"
 
 
 def _publish_flow(
@@ -80,7 +81,6 @@ def _publish_flow(
     input_path: Path,
     params_json: str,
     name: str,
-    version: str,
     input_name: str,
     output_name: str | None,
 ) -> tuple[str, str, int]:
@@ -89,7 +89,7 @@ def _publish_flow(
     size = _flow_size(output_dir)
 
     while True:
-        flow_name = output_name or _make_flow_name(name, version)
+        flow_name = output_name or _make_flow_name(name)
         final_dir = safe_join(flows_root, flow_name)
         if flow_repo.get_flow(flow_name) is not None or final_dir.exists():
             if output_name is not None:
@@ -100,7 +100,6 @@ def _publish_flow(
         if not flow_repo.create_flow(
             name=flow_name,
             algorithm=name,
-            version=version,
             input_name=input_name,
             params_json=params_json,
             directory=str(final_dir),
@@ -130,7 +129,6 @@ def _publish_flow(
 def run_algorithm(
     *,
     name: str,
-    version: str,
     params: dict | None = None,
     input_name: str | None = None,
     output_name: str | None,
@@ -141,13 +139,12 @@ def run_algorithm(
     `enable_buffer=True` 时追加 `--enable-buffer`，不指定缓冲区大小（默认各 op 的 data_size）。
     """
     name = validate_algorithm_name(name)
-    version = validate_version(version)
     if output_name is not None:
         output_name = validate_flow_name(output_name)
 
-    record = algorithm_repo.get_algorithm(name, version)
+    record = algorithm_repo.get_algorithm(name)
     if record is None:
-        raise NotFoundError("算法或版本不存在")
+        raise NotFoundError("算法不存在")
 
     if input_name is not None:
         flow_input_name, params_json = read_input_for_run(input_name)
@@ -205,8 +202,6 @@ def run_algorithm(
             str(output_dir),
             "-n",
             record["pureccl_algorithm"],
-            "-v",
-            record["pureccl_version"],
             "-w",
             str(workspace),
         ]
@@ -245,7 +240,6 @@ def run_algorithm(
             input_path=input_path,
             params_json=params_json,
             name=name,
-            version=version,
             input_name=flow_input_name,
             output_name=output_name,
         )
@@ -253,7 +247,6 @@ def run_algorithm(
     return {
         "flow_file": flow_name,
         "algorithm": name,
-        "version": version,
         "input_name": flow_input_name or None,
         "created_at": created_at,
     }

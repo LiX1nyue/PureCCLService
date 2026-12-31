@@ -2,13 +2,11 @@
 
 export interface AlgorithmSummary {
   name: string
-  versions: string[]
   updated_at: string
 }
 
 export interface AlgorithmUploadResult {
   name: string
-  version: string
   updated_at: string
 }
 
@@ -22,7 +20,6 @@ export interface InputFile {
 export interface FlowRecord {
   name: string
   algorithm: string
-  version: string
   /** 使用旧方式 `params` 运行时为空字符串 */
   input_name: string
   created_at: string
@@ -39,7 +36,6 @@ export interface RunRequest {
 export interface RunResult {
   flow_file: string
   algorithm: string
-  version: string
   input_name: string | null
   created_at: string
 }

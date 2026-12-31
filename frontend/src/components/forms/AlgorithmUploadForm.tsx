@@ -5,7 +5,7 @@ import type { AlgorithmUploadResult } from '../../api/types'
 import { useAsyncAction } from '../../hooks/useAsyncAction'
 import { useElapsed } from '../../hooks/useElapsed'
 import { formatBytes, formatDuration } from '../../utils/format'
-import { MAX_UPLOAD_BYTES, validateName } from '../../utils/names'
+import { MAX_UPLOAD_BYTES, validateAlgorithmName } from '../../utils/names'
 import { ErrorPanel } from '../ErrorPanel'
 import { Spinner } from '../Loading'
 import { FilePicker } from './FilePicker'
@@ -18,10 +18,9 @@ interface AlgorithmUploadFormProps {
   onFailed?: (error: unknown) => void
 }
 
-/** 步骤 1 表单：算法名 + 版本号 + .cpp 文件或粘贴的源码文本，后端同步编译。 */
+/** 步骤 1 表单：算法名 + .cpp 文件或粘贴的源码文本，后端同步编译。 */
 export function AlgorithmUploadForm({ onUploaded, onStarted, onFailed }: AlgorithmUploadFormProps) {
   const [name, setName] = useState('')
-  const [version, setVersion] = useState('v1')
   const [mode, setMode] = useState<'file' | 'code'>('file')
   const [file, setFile] = useState<File | null>(null)
   const [fileKey, setFileKey] = useState(0)
@@ -65,15 +64,9 @@ export function AlgorithmUploadForm({ onUploaded, onStarted, onFailed }: Algorit
     onStarted?.()
 
     const trimmedName = name.trim()
-    const trimmedVersion = version.trim()
-    const nameError = validateName(trimmedName, '算法名')
+    const nameError = validateAlgorithmName(trimmedName)
     if (nameError) {
       fail(nameError)
-      return
-    }
-    const versionError = validateName(trimmedVersion, '版本号')
-    if (versionError) {
-      fail(versionError)
       return
     }
     if (mode === 'file') {
@@ -90,7 +83,7 @@ export function AlgorithmUploadForm({ onUploaded, onStarted, onFailed }: Algorit
         return
       }
 
-      const result = await upload.run({ name: trimmedName, version: trimmedVersion, file })
+      const result = await upload.run({ name: trimmedName, file })
       if (result) {
         setFile(null)
         setFileKey((key) => key + 1)
@@ -108,7 +101,7 @@ export function AlgorithmUploadForm({ onUploaded, onStarted, onFailed }: Algorit
       return
     }
 
-    const result = await upload.run({ name: trimmedName, version: trimmedVersion, source })
+    const result = await upload.run({ name: trimmedName, source })
     if (result) {
       setSource('')
       await onUploaded?.(result)
@@ -132,19 +125,9 @@ export function AlgorithmUploadForm({ onUploaded, onStarted, onFailed }: Algorit
             placeholder="例如 allreduce"
             autoComplete="off"
           />
-          <span className="field__hint">仅允许字母、数字、点、下划线和连字符</span>
-        </label>
-
-        <label className="field">
-          <span className="field__label">版本号</span>
-          <input
-            className="field__input"
-            value={version}
-            onChange={(event) => setVersion(event.target.value)}
-            placeholder="v1"
-            autoComplete="off"
-          />
-          <span className="field__hint">同名同版本重复上传会覆盖旧版本</span>
+          <span className="field__hint">
+            名称由 PureCCL 自动生成；仅允许字母、数字、点、下划线、连字符、冒号和括号
+          </span>
         </label>
 
         {mode === 'file' ? (

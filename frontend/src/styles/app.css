@@ -363,7 +363,7 @@ h3 {
 }
 
 .form__grid--algorithm {
-  grid-template-columns: minmax(0, 1fr) 120px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: start;
 }
 

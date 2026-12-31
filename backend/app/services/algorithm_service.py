@@ -10,8 +10,13 @@ from flask import current_app
 from werkzeug.datastructures import FileStorage
 
 from ..repositories import algorithm_repo
-from ..utils.exceptions import AppError, BadRequestError, NotFoundError
-from ..utils.validators import validate_algorithm_name, validate_version
+from ..utils.exceptions import (
+    AppError,
+    BadRequestError,
+    ConflictError,
+    NotFoundError,
+)
+from ..utils.validators import validate_algorithm_name
 from .compile_service import upload_to_pureccl
 
 
@@ -29,16 +34,15 @@ def _get_tmp_root() -> Path:
 
 def upload_algorithm(
     name: str,
-    version: str,
     source_file: FileStorage | None = None,
     source_code: str | None = None,
 ) -> dict:
-    """接口 1：调用 algo_manager 编译入库，并保存后端逻辑版本映射。
+    """接口 1：调用 algo_manager 编译入库并保存映射。
 
+    算法名由 PureCCL 自动重命名，这里直接透传输入名称并使用其返回的最终算法名。
     支持上传 `.cpp` 文件，或直接提交完整源码文本（二选一）。
     """
-    name = validate_algorithm_name(name)
-    version = validate_version(version)
+    base_name = validate_algorithm_name(name)
 
     if source_file is None and source_code is None:
         raise BadRequestError("缺少算法源码")
@@ -66,58 +70,39 @@ def upload_algorithm(
                 raise BadRequestError("源码必须是 UTF-8 文本") from exc
             tmp_source.write_bytes(data)
 
-        uploaded = upload_to_pureccl(name, tmp_source)
+        uploaded = upload_to_pureccl(base_name, tmp_source)
 
+    final_name = uploaded["algorithm"]
     updated_at = datetime.now().isoformat(timespec="seconds")
-    algorithm_repo.upsert_algorithm(
-        name=name,
-        version=version,
+    created = algorithm_repo.create_algorithm(
+        name=final_name,
         pureccl_algorithm=uploaded["algorithm"],
-        pureccl_version=uploaded["version"],
         uid=uploaded["uid"],
         workspace=uploaded["workspace"],
         source_path=uploaded["source_path"],
         compiled_path=uploaded["binary_path"],
         updated_at=updated_at,
     )
+    if not created:
+        raise ConflictError("算法名已存在，请重试")
 
     return {
-        "name": name,
-        "version": version,
+        "name": final_name,
         "updated_at": updated_at,
     }
 
 
 def list_algorithms() -> list[dict]:
-    """接口 5：返回所有逻辑算法及其可用版本。"""
-    rows = algorithm_repo.list_algorithms()
-    grouped: dict[str, dict] = {}
-
-    for row in rows:
-        name = row["name"]
-        updated_at = row["updated_at"]
-        item = grouped.get(name)
-        if item is None:
-            item = {
-                "name": name,
-                "versions": [],
-                "updated_at": updated_at,
-            }
-            grouped[name] = item
-        item["versions"].append(row["version"])
-        if updated_at > item["updated_at"]:
-            item["updated_at"] = updated_at
-
-    return sorted(grouped.values(), key=lambda item: item["name"])
+    """接口 5：返回所有算法。"""
+    return algorithm_repo.list_algorithms()
 
 
-def _resolve_algorithm_source(name: str, version: str) -> tuple[str, str, Path]:
+def _resolve_algorithm_source(name: str) -> tuple[str, Path]:
     name = validate_algorithm_name(name)
-    version = validate_version(version)
 
-    record = algorithm_repo.get_algorithm(name, version)
+    record = algorithm_repo.get_algorithm(name)
     if record is None:
-        raise NotFoundError("算法或版本不存在")
+        raise NotFoundError("算法不存在")
 
     workspace = Path(record["workspace"]).resolve()
     source_path = Path(record["source_path"]).resolve()
@@ -125,18 +110,18 @@ def _resolve_algorithm_source(name: str, version: str) -> tuple[str, str, Path]:
         raise AppError("算法源码路径不合法")
     if not source_path.is_file():
         raise AppError("算法源码文件不存在")
-    return name, version, source_path
+    return name, source_path
 
 
-def get_algorithm_source(name: str, version: str) -> str:
-    """接口 6：按逻辑算法名和版本读取 PureCCL revision 中的完整源码。"""
-    _, _, source_path = _resolve_algorithm_source(name, version)
+def get_algorithm_source(name: str) -> str:
+    """接口 6：读取 PureCCL revision 中的完整源码。"""
+    _, source_path = _resolve_algorithm_source(name)
     try:
         return source_path.read_text(encoding="utf-8")
     except UnicodeDecodeError as exc:
         raise AppError("算法源码文件编码异常") from exc
 
 
-def download_algorithm_source(name: str, version: str) -> tuple[str, bytes]:
-    name, version, source_path = _resolve_algorithm_source(name, version)
-    return f"{name}_{version}.cpp", source_path.read_bytes()
+def download_algorithm_source(name: str) -> tuple[str, bytes]:
+    name, source_path = _resolve_algorithm_source(name)
+    return f"{name}.cpp", source_path.read_bytes()

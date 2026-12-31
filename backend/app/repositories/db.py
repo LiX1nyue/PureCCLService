@@ -13,18 +13,15 @@ from flask import current_app
 T = TypeVar("T")
 
 SCHEMA_SQL = """
-CREATE TABLE IF NOT EXISTS algorithm_versions (
+CREATE TABLE IF NOT EXISTS algorithms (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    name TEXT NOT NULL,
-    version TEXT NOT NULL,
+    name TEXT NOT NULL UNIQUE,
     pureccl_algorithm TEXT NOT NULL,
-    pureccl_version TEXT NOT NULL,
     uid TEXT NOT NULL,
     workspace TEXT NOT NULL,
     source_path TEXT NOT NULL,
     compiled_path TEXT NOT NULL,
-    updated_at TEXT NOT NULL,
-    UNIQUE(name, version)
+    updated_at TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS inputs (
@@ -40,7 +37,6 @@ CREATE TABLE IF NOT EXISTS flows (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL UNIQUE,
     algorithm TEXT NOT NULL,
-    version TEXT NOT NULL,
     input_name TEXT NOT NULL DEFAULT '',
     params_json TEXT NOT NULL,
     directory TEXT NOT NULL,
@@ -67,6 +63,33 @@ def init_db() -> None:
     try:
         connection.execute("PRAGMA journal_mode = WAL")
         connection.executescript(SCHEMA_SQL)
+
+        tables = {
+            row[0]
+            for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"
+            ).fetchall()
+        }
+        if "algorithm_versions" in tables:
+            # 旧版多版本表：每个算法名只保留最新一条记录后移除版本表
+            connection.execute(
+                """
+                INSERT OR IGNORE INTO algorithms (
+                    name, pureccl_algorithm, uid, workspace,
+                    source_path, compiled_path, updated_at
+                )
+                SELECT av.name, av.pureccl_algorithm, av.uid, av.workspace,
+                       av.source_path, av.compiled_path, av.updated_at
+                FROM algorithm_versions AS av
+                JOIN (
+                    SELECT name, MAX(id) AS id
+                    FROM algorithm_versions
+                    GROUP BY name
+                ) AS latest ON av.id = latest.id
+                """
+            )
+            connection.execute("DROP TABLE algorithm_versions")
+
         flow_columns = {
             row[1] for row in connection.execute("PRAGMA table_info(flows)").fetchall()
         }
@@ -74,6 +97,8 @@ def init_db() -> None:
             connection.execute(
                 "ALTER TABLE flows ADD COLUMN input_name TEXT NOT NULL DEFAULT ''"
             )
+        if "version" in flow_columns:
+            connection.execute("ALTER TABLE flows DROP COLUMN version")
         connection.commit()
     finally:
         connection.close()

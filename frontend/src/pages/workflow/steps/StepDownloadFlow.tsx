@@ -56,10 +56,8 @@ export function StepDownloadFlow() {
         {current ? (
           <dl className="meta">
             <div className="meta__item">
-              <dt>算法 / 版本</dt>
-              <dd>
-                {current.algorithm} / {current.version}
-              </dd>
+              <dt>算法</dt>
+              <dd>{current.algorithm}</dd>
             </div>
             <div className="meta__item">
               <dt>input.json</dt>

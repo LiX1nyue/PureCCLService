@@ -25,7 +25,7 @@ export function FlowTable({
   onDownload,
 }: FlowTableProps) {
   if (flows.length === 0) {
-    return <EmptyState title="还没有 flowCSV" hint="选择算法版本与 input.json 运行一次即可生成流矩阵。" />
+    return <EmptyState title="还没有 flowCSV" hint="选择算法与 input.json 运行一次即可生成流矩阵。" />
   }
 
   return (
@@ -34,7 +34,7 @@ export function FlowTable({
         <thead>
           <tr>
             <th>流文件名</th>
-            <th>算法 / 版本</th>
+            <th>算法</th>
             <th>input.json</th>
             <th>生成时间</th>
             <th>大小</th>
@@ -48,9 +48,7 @@ export function FlowTable({
             return (
               <tr key={flow.name} className={flow.name === selectedName ? 'is-selected' : undefined}>
                 <td className="table__strong">{flow.name}</td>
-                <td>
-                  {flow.algorithm} / {flow.version}
-                </td>
+                <td>{flow.algorithm}</td>
                 <td className="table__muted">{flow.input_name || '-'}</td>
                 <td className="table__muted">{formatDateTime(flow.created_at)}</td>
                 <td className="table__muted">{formatBytes(flow.size)}</td>

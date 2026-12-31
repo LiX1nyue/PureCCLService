@@ -13,7 +13,6 @@ from ..utils.process import run_command
 _UPLOAD_SUCCESS_RE = re.compile(
     r"^upload success:\s*"
     r"algorithm=(?P<algorithm>\S+)\s+"
-    r"version=(?P<version>\S+)\s+"
     r"uid=(?P<uid>\S+)\s+"
     r"source=(?P<source>.+?)\s*$",
     re.MULTILINE,
@@ -55,7 +54,6 @@ def upload_to_pureccl(name: str, source_file: Path) -> dict:
         str(workspace),
         "-p",
         str(compile_common),
-        "-u",
     ]
     try:
         result = run_command(command, timeout=timeout)
@@ -85,7 +83,6 @@ def upload_to_pureccl(name: str, source_file: Path) -> dict:
         )
 
     algorithm = match.group("algorithm")
-    pureccl_version = match.group("version")
     uid = match.group("uid")
     if Path(uid).name != uid or uid in {"", ".", ".."}:
         raise AppError("algo_manager 返回了非法 UID", {"uid": uid})
@@ -115,7 +112,6 @@ def upload_to_pureccl(name: str, source_file: Path) -> dict:
 
     return {
         "algorithm": algorithm,
-        "version": pureccl_version,
         "uid": uid,
         "workspace": str(workspace),
         "source_path": str(source_path),

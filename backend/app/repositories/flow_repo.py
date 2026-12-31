@@ -11,7 +11,6 @@ def create_flow(
     *,
     name: str,
     algorithm: str,
-    version: str,
     input_name: str = "",
     params_json: str,
     directory: str,
@@ -23,14 +22,13 @@ def create_flow(
             db.execute(
                 """
                 INSERT INTO flows (
-                    name, algorithm, version, input_name, params_json,
+                    name, algorithm, input_name, params_json,
                     directory, created_at, size
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     name,
                     algorithm,
-                    version,
                     input_name,
                     params_json,
                     directory,
@@ -56,7 +54,7 @@ def get_flow(name: str) -> dict | None:
     with connection() as db:
         row = db.execute(
             """
-            SELECT id, name, algorithm, version, input_name, params_json,
+            SELECT id, name, algorithm, input_name, params_json,
                    directory, created_at, size
             FROM flows
             WHERE name = ?
@@ -70,7 +68,7 @@ def list_flows() -> list[dict]:
     with connection() as db:
         rows = db.execute(
             """
-            SELECT name, algorithm, version, input_name, created_at, size
+            SELECT name, algorithm, input_name, created_at, size
             FROM flows
             ORDER BY created_at DESC, id DESC
             """

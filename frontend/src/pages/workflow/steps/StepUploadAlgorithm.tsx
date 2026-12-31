@@ -31,12 +31,12 @@ export function StepUploadAlgorithm() {
 
   async function handleUploaded(result: AlgorithmUploadResult) {
     setStatus({ kind: 'success', result })
-    recordAlgorithmUpload(result.name, result.version)
+    recordAlgorithmUpload(result.name)
     await refresh()
   }
 
-  function handleUse(name: string, version: string) {
-    recordAlgorithmUpload(name, version)
+  function handleUse(name: string) {
+    recordAlgorithmUpload(name)
     navigate('/workflow/generate-flow')
   }
 
@@ -44,7 +44,7 @@ export function StepUploadAlgorithm() {
     <div className="step">
       <StepHeader stepId="upload-algorithm" />
 
-      <Card title="上传 C++ 算法源码" description="支持上传 .cpp 文件或直接粘贴完整源码；后端同步编译，编译失败不会覆盖已有版本。">
+      <Card title="上传 C++ 算法源码" description="支持上传 .cpp 文件或直接粘贴完整源码；后端同步编译，上传后由 PureCCL 自动生成唯一算法名。">
         <AlgorithmUploadForm
           onUploaded={handleUploaded}
           onStarted={handleStarted}
@@ -61,7 +61,7 @@ export function StepUploadAlgorithm() {
           }
         >
           <p className="text">
-            算法 <code>{status.result.name}</code> / 版本 <code>{status.result.version}</code> 已保存，更新时间{' '}
+            算法 <code>{status.result.name}</code> 已保存，更新时间{' '}
             {formatDateTime(status.result.updated_at)}。
           </p>
         </Card>
@@ -85,8 +85,8 @@ export function StepUploadAlgorithm() {
       >
         <AlgorithmTable
           algorithms={sessionAlgorithms}
-          onViewSource={(name, version) => {
-            void viewer.open(`算法源码：${name} / ${version}`, () => getAlgorithmSource(name, version))
+          onViewSource={(name) => {
+            void viewer.open(`算法源码：${name}`, () => getAlgorithmSource(name))
           }}
           onUse={handleUse}
         />

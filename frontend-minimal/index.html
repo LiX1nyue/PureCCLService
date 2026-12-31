@@ -24,23 +24,19 @@
   <h2>上传算法</h2>
   <div class="row">
     <input v-model="upAlg.name" placeholder="算法名">
-    <input v-model="upAlg.version" placeholder="版本">
     <input type="file" accept=".cpp" @change="upAlg.file = $event.target.files[0]">
     <button @click="uploadAlg">上传</button>
   </div>
 
   <h2>已上传算法</h2>
   <table>
-    <tr><th>算法</th><th>版本 / 操作</th><th>更新时间</th></tr>
+    <tr><th>算法</th><th>操作</th><th>更新时间</th></tr>
     <tr v-for="a in algs" :key="a.name">
       <td>{{ a.name }}</td>
       <td class="versions">
-        <span v-for="v in a.versions" :key="v">
-          {{ v }}
-          <button @click="viewSource(a.name, v)">查看</button>
-          <a :href="url('/api/algorithms/' + encodeURIComponent(a.name) + '/versions/' + encodeURIComponent(v) + '/source/download')">下载</a>
-          <button @click="pick(a.name, v)">选择运行</button>
-        </span>
+        <button @click="viewSource(a.name)">查看</button>
+        <a :href="url('/api/algorithms/' + encodeURIComponent(a.name) + '/source/download')">下载</a>
+        <button @click="pick(a.name)">选择运行</button>
       </td>
       <td>{{ a.updated_at }}</td>
     </tr>
@@ -83,10 +79,10 @@
 
   <h2>已生成 FlowCSV</h2>
   <table>
-    <tr><th>流文件名</th><th>算法 / 版本</th><th>input.json</th><th>生成时间</th><th>大小</th><th>操作</th></tr>
+    <tr><th>流文件名</th><th>算法</th><th>input.json</th><th>生成时间</th><th>大小</th><th>操作</th></tr>
     <tr v-for="f in flows" :key="f.name">
       <td>{{ f.name }}</td>
-      <td>{{ f.algorithm }} / {{ f.version }}</td>
+      <td>{{ f.algorithm }}</td>
       <td>{{ f.input_name || '-' }}</td>
       <td>{{ f.created_at }}</td>
       <td>{{ f.size }}</td>
@@ -129,7 +125,7 @@ createApp({
     const algs = ref([]);
     const inputs = ref([]);
     const flows = ref([]);
-    const upAlg = ref({ name: '', version: 'v1', file: null });
+    const upAlg = ref({ name: '', file: null });
     const upInput = ref({ name: '', file: null });
     const run = ref({ alg: '', input: '', output: '' });
     const msg = ref('');
@@ -137,10 +133,7 @@ createApp({
     const panelText = ref('');
 
     const algOptions = computed(() =>
-      algs.value.flatMap(a => a.versions.map(v => ({
-        key: `${a.name}/${v}`,
-        label: `${a.name} / ${v}`,
-      })))
+      algs.value.map(a => ({ key: a.name, label: a.name }))
     );
 
     function url(path) {
@@ -179,10 +172,9 @@ createApp({
       try {
         const fd = new FormData();
         fd.append('name', upAlg.value.name);
-        fd.append('version', upAlg.value.version);
         if (upAlg.value.file) fd.append('file', upAlg.value.file);
         const r = await req('/api/algorithms', { method: 'POST', body: fd });
-        msg.value = `上传成功：${r.data.name} / ${r.data.version}`;
+        msg.value = `上传成功：${r.data.name}`;
         await refresh();
       } catch (e) {
         msg.value = e.message;
@@ -203,20 +195,20 @@ createApp({
       }
     }
 
-    function pick(name, version) {
-      run.value.alg = `${name}/${version}`;
+    function pick(name) {
+      run.value.alg = name;
     }
 
     async function runIt() {
       msg.value = '';
       try {
-        if (!run.value.alg) throw new Error('请选择算法版本');
+        if (!run.value.alg) throw new Error('请选择算法');
         if (!run.value.input) throw new Error('请选择 input.json');
-        const [name, version] = run.value.alg.split('/');
+        const name = run.value.alg;
         const payload = { input_name: run.value.input };
         if (run.value.output) payload.output_name = run.value.output;
         const r = await req(
-          `/api/algorithms/${encodeURIComponent(name)}/versions/${encodeURIComponent(version)}/run`,
+          `/api/algorithms/${encodeURIComponent(name)}/run`,
           {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -240,10 +232,10 @@ createApp({
       }
     }
 
-    function viewSource(name, version) {
+    function viewSource(name) {
       showContent(
-        `/api/algorithms/${encodeURIComponent(name)}/versions/${encodeURIComponent(version)}/source`,
-        `算法源码：${name} / ${version}`
+        `/api/algorithms/${encodeURIComponent(name)}/source`,
+        `算法源码：${name}`
       );
     }
 

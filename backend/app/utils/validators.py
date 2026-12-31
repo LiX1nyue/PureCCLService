@@ -7,24 +7,37 @@ import re
 from .exceptions import BadRequestError
 
 _NAME_RE = re.compile(r"^[A-Za-z0-9._-]+$")
+_ALGORITHM_NAME_RE = re.compile(r"^[A-Za-z0-9._():-]+$")
 
 
-def _validate_component(value: str | None, label: str) -> str:
+def _validate_component(
+    value: str | None,
+    label: str,
+    *,
+    pattern: re.Pattern[str] = _NAME_RE,
+    max_length: int = 128,
+) -> str:
     if not isinstance(value, str) or not value:
         raise BadRequestError(f"{label}不能为空")
-    if len(value) > 128:
-        raise BadRequestError(f"{label}长度不能超过 128")
-    if value in {".", ".."} or not _NAME_RE.fullmatch(value):
-        raise BadRequestError(f"{label}仅允许字母、数字、点、下划线和连字符")
+    if len(value) > max_length:
+        raise BadRequestError(f"{label}长度不能超过 {max_length}")
+    if value in {".", ".."} or not pattern.fullmatch(value):
+        allowed = (
+            "字母、数字、点、下划线、连字符、冒号和括号"
+            if pattern is _ALGORITHM_NAME_RE
+            else "字母、数字、点、下划线和连字符"
+        )
+        raise BadRequestError(f"{label}仅允许{allowed}")
     return value
 
 
 def validate_algorithm_name(name: str | None) -> str:
-    return _validate_component(name, "算法名")
-
-
-def validate_version(version: str | None) -> str:
-    return _validate_component(version, "版本号")
+    """算法名由 PureCCL 生成/约束，这里仅做基本格式校验。"""
+    if not isinstance(name, str) or not name:
+        raise BadRequestError("算法名不能为空")
+    if name in {".", ".."} or not _ALGORITHM_NAME_RE.fullmatch(name):
+        raise BadRequestError("算法名仅允许字母、数字、点、下划线、连字符、冒号和括号")
+    return name
 
 
 def validate_flow_name(flow_name: str | None) -> str:
